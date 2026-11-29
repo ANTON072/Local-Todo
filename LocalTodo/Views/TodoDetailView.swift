@@ -54,6 +54,7 @@ private struct TodoForm: View {
             field("タイトル") { titleField }
             field("タイトルのリンク") { linkField }
             field("期限日") { DueDateField(store: store, todo: todo) }
+            field("追加リンク") { ExtraLinksField(store: store, todo: todo) }
             field("ディスクリプション", fillsHeight: true) { descriptionField }
         }
         .padding(16)
