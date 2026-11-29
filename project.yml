@@ -27,6 +27,8 @@ targets:
       path: LocalTodo/LocalTodo.entitlements
       properties:
         com.apple.security.app-sandbox: true
+        # 外向きの通信。ページのタイトルの取得だけに使う（docs/adr/0013-fetch-page-title-over-network.md）
+        com.apple.security.network.client: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.anton072.LocalTodo
