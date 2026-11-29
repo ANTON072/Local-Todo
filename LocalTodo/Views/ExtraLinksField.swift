@@ -106,6 +106,11 @@ private struct ExtraLinkRow: View {
         }
         // 詳細ペインを隠す・別の Todo を選ぶときは、書きかけの表示名を確定する
         .onDisappear { if isEditing { commitName() } }
+        // ⌘Q で終了するときは onDisappear もフォーカスの変化も確実には起きないので、確定して書き切る
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
+            commitName()
+            store.saveNow()
+        }
     }
 
     private func open() {
