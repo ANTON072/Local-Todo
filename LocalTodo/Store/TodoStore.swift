@@ -287,6 +287,81 @@ final class TodoStore {
         return new?.absoluteString ?? ""
     }
 
+    // MARK: - 追加リンク
+
+    static let addLinkActionName = "追加リンクの追加"
+    static let removeLinkActionName = "追加リンクの削除"
+    static let renameLinkActionName = "追加リンクの表示名の編集"
+
+    /// 詳細ペインの入力欄に書かれた文字列で、追加リンクを末尾に足す。
+    /// `http(s)://` で始まる1つの URL だけを受け付け、それ以外は何もしない。同じ URL を重ねて足してもよい。
+    /// 表示名は、まず「ドメイン名/最後のパス要素」にして、裏でページのタイトルを取得して置き換える。
+    /// - Returns: 足したら true。
+    @discardableResult
+    func addLink(id todoID: Todo.ID, text: String) -> Bool {
+        guard let index = todos.firstIndex(where: { $0.id == todoID }),
+            let url = LinkTitleFetcher.parseLinkField(text)
+        else { return false }
+        let before = todos[index]
+        let link = TodoLink(url: url, displayName: LinkTitleFetcher.initialDisplayName(of: url))
+        todos[index].links.append(link)
+        save()
+        recordUndo(Self.addLinkActionName, [.edit(before: before, after: todos[index])])
+        startFetchingLinkName(todoID: todoID, link: link)
+        return true
+    }
+
+    /// 追加リンクを外す。見つからなければ何もしない。
+    func removeLink(id todoID: Todo.ID, linkID: TodoLink.ID) {
+        guard let index = todos.firstIndex(where: { $0.id == todoID }),
+            todos[index].links.contains(where: { $0.id == linkID })
+        else { return }
+        let before = todos[index]
+        todos[index].links.removeAll { $0.id == linkID }
+        save()
+        recordUndo(Self.removeLinkActionName, [.edit(before: before, after: todos[index])])
+    }
+
+    /// 追加リンクの表示名を書き換える。前後の空白を除き、改行は半角スペースにする。
+    /// 空になるときと、変わらないときは、元の表示名のまま（保存も取り消しの履歴もしない）。
+    /// - Returns: 欄に出す表示名。
+    @discardableResult
+    func commitLinkName(id todoID: Todo.ID, linkID: TodoLink.ID, text: String) -> String {
+        guard let index = todos.firstIndex(where: { $0.id == todoID }),
+            let position = todos[index].links.firstIndex(where: { $0.id == linkID })
+        else { return "" }
+        let current = todos[index].links[position].displayName
+        guard let name = Self.normalizedTitle(text), name != current else { return current }
+        let before = todos[index]
+        todos[index].links[position].displayName = name
+        save()
+        recordUndo(Self.renameLinkActionName, [.edit(before: before, after: todos[index])])
+        return name
+    }
+
+    /// 追加した直後の表示名（`link.displayName`）を、裏で取得したページのタイトルに置き換える。入力を待たせない。
+    private func startFetchingLinkName(todoID: Todo.ID, link: TodoLink) {
+        let fetch = fetchPageTitle
+        Task { @MainActor [weak self] in
+            let fetched = try? await fetch(link.url)
+            self?.applyFetchedLinkName(todoID: todoID, link: link, fetched: fetched)
+        }
+    }
+
+    /// 取得したタイトルで表示名を置き換える。追加リンクが消えている・表示名が書き換えられている・URL が変わっている
+    /// のどれかなら、結果を捨てる。取れなかったときは、初期値のままにする。
+    /// 取り消しの履歴には載せない（数秒あとに裏で起きるので、載せると、やり直しの履歴が消えるため）。
+    private func applyFetchedLinkName(todoID: Todo.ID, link: TodoLink, fetched: String?) {
+        guard let index = todos.firstIndex(where: { $0.id == todoID }),
+            let position = todos[index].links.firstIndex(where: { $0.id == link.id }),
+            todos[index].links[position].displayName == link.displayName,
+            todos[index].links[position].url == link.url,
+            let name = fetched.flatMap(Self.normalizedTitle)
+        else { return }
+        todos[index].links[position].displayName = name
+        save()
+    }
+
     /// 前後の空白と改行を除き、途中の改行（続いたものは1つにまとめて）を半角スペースにする。空なら nil。
     private static func normalizedTitle(_ text: String) -> String? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)

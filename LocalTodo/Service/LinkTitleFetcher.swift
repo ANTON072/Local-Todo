@@ -36,6 +36,14 @@ enum LinkTitleFetcher {
         return host.hasPrefix("www.") && host.count > 4 ? String(host.dropFirst(4)) : host
     }
 
+    /// 追加リンクの表示名の初期値（ページのタイトルが取れるまで、取れなければそのまま使う）。
+    /// 「ドメイン名/最後のパス要素」。クエリ・フラグメント・末尾のスラッシュは除き、パスがなければドメイン名だけ。
+    static func initialDisplayName(of url: URL) -> String {
+        let domain = domainName(of: url)
+        guard let last = url.pathComponents.last(where: { $0 != "/" }) else { return domain }
+        return "\(domain)/\(last)"
+    }
+
     /// タイトルから抜き出した URL と、そのあとのタイトル。
     struct ExtractedLink: Equatable {
         /// 抜き出した URL。URL がなければ nil。
