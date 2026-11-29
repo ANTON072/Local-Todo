@@ -6,6 +6,7 @@ struct LocalTodoApp: App {
     @State private var store: TodoStore
     @State private var undoRouter = UndoRouter()
     @AppStorage(DetailPane.storageKey) private var showsDetailPane = true
+    @AppStorage(Appearance.storageKey) private var storedAppearance = ""
     @FocusedValue(\.selectedTitleLink) private var selectedTitleLink
 
     init() {
@@ -31,6 +32,7 @@ struct LocalTodoApp: App {
         // WindowGroup ではなく Window にして、ウィンドウを1つに限る（「新規ウィンドウ」も出ない）
         Window("LocalTodo", id: "main") {
             ContentView(store: store, undoRouter: undoRouter)
+                .preferredColorScheme(appearance.wrappedValue.colorScheme)
         }
         .commands {
             // 入力欄にフォーカスがあるあいだは入力欄の取り消しに任せ、それ以外は TodoStore の取り消しにつなぐ
@@ -59,12 +61,26 @@ struct LocalTodoApp: App {
                     showsDetailPane.toggle()
                 }
                 .keyboardShortcut("i", modifiers: [.command, .option])
+                Picker("外観", selection: appearance) {
+                    ForEach(Appearance.allCases, id: \.self) { option in
+                        Text(option.title).tag(option)
+                    }
+                }
+                .pickerStyle(.menu)
             }
         }
     }
 }
 
 extension LocalTodoApp {
+    /// 文字列で保存し、読めない値はシステムにする。
+    private var appearance: Binding<Appearance> {
+        Binding(
+            get: { Appearance(storedValue: storedAppearance) },
+            set: { storedAppearance = $0.storedValue }
+        )
+    }
+
     // 保留中のものは、取り消し・やり直しの前に確定されて取り消せるので、履歴が空でも取り消せる
     private var canUndo: Bool {
         undoRouter.routesToStore
