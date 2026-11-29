@@ -40,11 +40,38 @@ struct Todo: Codable, Identifiable, Hashable {
         var result = self
         if target.title != base.title { result.title = target.title }
         if target.titleURL != base.titleURL { result.titleURL = target.titleURL }
-        if target.links != base.links { result.links = target.links }
+        if target.links != base.links {
+            result.links = Self.applyingLinks(to: result.links, target: target.links, changedFrom: base.links)
+        }
         if target.descriptionText != base.descriptionText { result.descriptionText = target.descriptionText }
         if target.dueDate != base.dueDate { result.dueDate = target.dueDate }
         if target.tags != base.tags { result.tags = target.tags }
         if target.completedAt != base.completedAt { result.completedAt = target.completedAt }
+        return result
+    }
+
+    /// `base` から `target` で変わった追加リンク（足した・外した・表示名を変えた）だけを `links` に当てる。
+    /// 配列ごと置き換えると、あとから取得したほかの追加リンクの表示名を、取得前の値に戻してしまうため。
+    /// 外した追加リンクは、`target` での位置（配列より後ろなら末尾）に戻す。
+    private static func applyingLinks(
+        to links: [TodoLink], target: [TodoLink], changedFrom base: [TodoLink]
+    ) -> [TodoLink] {
+        var result = links
+        let baseByID = Dictionary(base.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let targetIDs = Set(target.map(\.id))
+        // 外された追加リンクを取り除く
+        result.removeAll { link in baseByID[link.id] != nil && !targetIDs.contains(link.id) }
+        for (position, link) in target.enumerated() {
+            if let existing = result.firstIndex(where: { $0.id == link.id }) {
+                // 表示名が変わったものだけを当てる（URL は変えない）
+                if let before = baseByID[link.id], before.displayName != link.displayName {
+                    result[existing].displayName = link.displayName
+                }
+            } else {
+                // 足された追加リンク、または外されたあとで戻すもの
+                result.insert(link, at: min(position, result.count))
+            }
+        }
         return result
     }
 
