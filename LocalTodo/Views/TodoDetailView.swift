@@ -32,6 +32,8 @@ private struct TodoForm: View {
     let todo: Todo
 
     @State private var titleDraft: String
+    /// タイトル欄に最後に合わせた（初期値・確定・取り消しや取得結果の反映）文字列。`titleDraft` と違えば、打った（未確定）。
+    @State private var titleBase: String
     @State private var linkDraft: String
     /// リンク欄に最後に合わせた（初期値・確定・取り消しの反映）文字列。`linkDraft` と違えば、打った（未確定）。
     @State private var linkBase: String
@@ -42,6 +44,7 @@ private struct TodoForm: View {
         self.store = store
         self.todo = todo
         _titleDraft = State(initialValue: todo.title)
+        _titleBase = State(initialValue: todo.title)
         _linkDraft = State(initialValue: todo.titleURL?.absoluteString ?? "")
         _linkBase = State(initialValue: todo.titleURL?.absoluteString ?? "")
     }
@@ -55,9 +58,10 @@ private struct TodoForm: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        // 取り消し・やり直しでタイトルが変わったとき、打っていなければ欄の表示も合わせる
+        // 取り消し・やり直しや、ページのタイトルの取得でタイトルが変わったとき、打っていなければ欄の表示も合わせる
+        // （フォーカスが残っていても合わせる。古い表示のまま確定し直すと、取得したタイトルが URL に戻るため）
         .onChange(of: todo.title) {
-            if !isTitleFocused { titleDraft = todo.title }
+            if !isTitleEdited { syncTitleDraft() }
         }
         // タイトルの確定や取り消し・やり直しでリンクが変わったとき、打っていなければ欄の表示も合わせる
         .onChange(of: todo.titleURL) {
@@ -114,7 +118,7 @@ private struct TodoForm: View {
             }
             .onKeyPress(.escape, phases: .down) { _ in
                 guard !isComposingText else { return .ignored }
-                titleDraft = todo.title
+                syncTitleDraft()
                 return .handled
             }
     }
@@ -197,9 +201,25 @@ private struct TodoForm: View {
         )
     }
 
-    /// 確定した結果（整えたあとの文字列）を欄に戻す。空で確定できなかったときは元のタイトルに戻る。
+    /// タイトル欄に打った（未確定の）文字があるか。
+    private var isTitleEdited: Bool {
+        titleDraft != titleBase
+    }
+
+    /// 欄を今のタイトルに合わせる。
+    private func syncTitleDraft() {
+        titleDraft = todo.title
+        titleBase = todo.title
+    }
+
+    /// 打った文字を確定し、結果（整えたあとの文字列）を欄に戻す。空で確定できなかったときは元のタイトルに戻る。
+    /// 打っていないときは何もしない。取得したタイトルが欄に合わされる前に確定し直すと、
+    /// 古い URL で上書きして、再び取得してしまうため。
     private func commitTitle() {
-        titleDraft = store.commitTitle(id: todo.id, text: titleDraft)
+        guard isTitleEdited else { return }
+        let shown = store.commitTitle(id: todo.id, text: titleDraft)
+        titleDraft = shown
+        titleBase = shown
     }
 
     /// リンク欄に打った（未確定の）文字があるか。
