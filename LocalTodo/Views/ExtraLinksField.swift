@@ -59,6 +59,8 @@ private struct ExtraLinkRow: View {
 
     @State private var isEditing = false
     @State private var nameDraft = ""
+    /// 編集を始めたときの表示名。`nameDraft` と違えば、打った。
+    @State private var nameBase = ""
     @FocusState private var isNameFocused: Bool
 
     var body: some View {
@@ -114,14 +116,17 @@ private struct ExtraLinkRow: View {
 
     private func startEditing() {
         nameDraft = link.displayName
+        nameBase = link.displayName
         isEditing = true
         isNameFocused = true
     }
 
     /// 書き換えを確定する。空にしたときは、元の表示名のままにする。
+    /// 打っていないときは何もしない。編集中にページのタイトルが取得されていても、古い入力値で上書きしないため。
     private func commitName() {
         guard isEditing else { return }
         isEditing = false
+        guard nameDraft != nameBase else { return }
         store.commitLinkName(id: todoID, linkID: link.id, text: nameDraft)
     }
 
