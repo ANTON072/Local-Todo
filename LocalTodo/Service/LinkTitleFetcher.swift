@@ -1,12 +1,48 @@
 import Foundation
+import LinkPresentation
 
-/// タイトルの URL の判定と抜き出し（状態を持たない関数）。ページタイトルの取得は #23 で足す。
+/// タイトルの URL の判定と抜き出し（状態を持たない関数）と、ページのタイトルの取得。
 enum LinkTitleFetcher {
+    /// ページのタイトルを取得する関数。取れなかったときは throw する（`TodoStore` に渡して、テストでは偽物にする）。
+    typealias PageTitleFetcher = @Sendable (URL) async throws -> String
+
+    /// 取得できなかったことを表す（タイトルがなかった場合）。
+    struct NoPageTitleError: Error {}
+
+    /// 取得を打ち切るまでの秒数。
+    static let fetchTimeout: TimeInterval = 10
+
+    /// `LinkPresentation` でページのタイトルを取得する。オフライン・打ち切り・エラー・タイトルなしは throw する。
+    /// ブラウザのログイン状態（Cookie）は使わないので、ログインが要るページは本物のタイトルを取れない。
+    static let fetchPageTitle: PageTitleFetcher = { url in
+        let provider = LPMetadataProvider()
+        provider.timeout = fetchTimeout
+        return try await withCheckedThrowingContinuation { continuation in
+            provider.startFetchingMetadata(for: url) { metadata, error in
+                if let title = metadata?.title {
+                    continuation.resume(returning: title)
+                } else {
+                    continuation.resume(throwing: error ?? NoPageTitleError())
+                }
+            }
+        }
+    }
+
+    /// 取れなかったときにタイトルにするドメイン名。`host` を小文字にして、先頭の `www.` だけを外す。
+    /// ポート・ユーザー情報は含めない。`m.` やサブドメインは別のサイトのことがあるので外さない。
+    /// 日本語ドメインは punycode のまま（まれで、標準の関数だけでは戻しにくい。リンクは URL のまま残る）。
+    static func domainName(of url: URL) -> String {
+        guard let host = url.host?.lowercased(), !host.isEmpty else { return url.absoluteString }
+        return host.hasPrefix("www.") && host.count > 4 ? String(host.dropFirst(4)) : host
+    }
+
     /// タイトルから抜き出した URL と、そのあとのタイトル。
     struct ExtractedLink: Equatable {
         /// 抜き出した URL。URL がなければ nil。
         let url: URL?
         let title: String
+        /// タイトル全体が URL だったか（ページのタイトルを取得して置き換える対象か）。
+        var isWholeTitle = false
     }
 
     /// タイトルの中の最初の URL を抜き出す。URL がなければ、`url` は nil で、`title` は入力そのまま。
@@ -21,7 +57,7 @@ enum LinkTitleFetcher {
 
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if (source.substring(with: match.range)) == trimmed {
-            return ExtractedLink(url: match.url, title: trimmed)
+            return ExtractedLink(url: match.url, title: trimmed, isWholeTitle: true)
         }
 
         var end = match.range.location + match.range.length

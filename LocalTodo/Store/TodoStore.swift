@@ -59,6 +59,7 @@ final class TodoStore {
     @ObservationIgnored let calendar: Calendar
     @ObservationIgnored private let scheduleTimer: Scheduler
     @ObservationIgnored private var cancelGraceTimer: (() -> Void)?
+    @ObservationIgnored private let fetchPageTitle: LinkTitleFetcher.PageTitleFetcher
 
     /// - Parameters:
     ///   - persistence: 保存先。テストでは一時フォルダのものを渡す。保存の失敗を受け取るため、
@@ -66,16 +67,19 @@ final class TodoStore {
     ///   - now: 今の時刻。テストで差し替える。
     ///   - calendar: 期限日の「今日」を決めるカレンダー。テストで差し替える。
     ///   - scheduleTimer: 保留を確定するまでの猶予を数えるタイマー。テストでは、時間を進めたら動く偽物を渡す。
+    ///   - fetchPageTitle: URL のページのタイトルを取得する関数。テストでは、結果を返す偽物を渡す。
     init(
         persistence: Persistence,
         now: @escaping () -> Date = { .now },
         calendar: Calendar = .current,
-        scheduleTimer: @escaping Scheduler = TodoStore.mainQueueScheduler
+        scheduleTimer: @escaping Scheduler = TodoStore.mainQueueScheduler,
+        fetchPageTitle: @escaping LinkTitleFetcher.PageTitleFetcher = LinkTitleFetcher.fetchPageTitle
     ) {
         self.persistence = persistence
         self.now = now
         self.calendar = calendar
         self.scheduleTimer = scheduleTimer
+        self.fetchPageTitle = fetchPageTitle
         let result = persistence.load()
         todos = result.todos
         loadSource = result.source
@@ -153,6 +157,7 @@ final class TodoStore {
         todos.append(todo)
         save()
         recordUndo("追加", [.add(todo, at: todos.count - 1)])
+        if parsed.isLinkWholeTitle { startFetchingTitle(id: todo.id, url: parsed.link, title: todo.title) }
         return todo
     }
 
@@ -189,7 +194,38 @@ final class TodoStore {
         todos[index].titleURL = link
         save()
         recordUndo("タイトルの編集", [.edit(before: before, after: todos[index])])
+        if parsed.isLinkWholeTitle { startFetchingTitle(id: id, url: link, title: parsed.title) }
         return parsed.title
+    }
+
+    // MARK: - ページのタイトルの取得
+
+    /// タイトル全体が URL の Todo について、裏でページのタイトルを取得し、結果が返ったら置き換える。
+    /// 入力を待たせない。きっかけは、追加と、タイトルの確定のときだけ（リンク欄の変更・起動時の再取得はしない）。
+    private func startFetchingTitle(id: Todo.ID, url: URL?, title: String) {
+        guard let url else { return }
+        let fetch = fetchPageTitle
+        Task { @MainActor [weak self] in
+            let fetched = try? await fetch(url)
+            self?.applyFetchedTitle(id: id, url: url, urlTitle: title, fetched: fetched)
+        }
+    }
+
+    /// 取得した結果でタイトルを置き換える。置き換える前に、Todo が消えている・タイトルが URL のままではなくなった
+    /// （ユーザーが書き換えた）・リンクが別の URL に変わった、のどれかなら、結果を捨てる。
+    ///
+    /// 取得した文字列は、前後の空白を除き、途中の改行を半角スペースにするだけで、そのまま使う。
+    /// `TagParser` や URL の抜き出しには通さない（`Pull Request #69` の `#69` をタグにしないため）。
+    /// 取れなかったとき（失敗・整えたあとが空）は、ドメイン名にする。どの失敗も同じ扱い。
+    ///
+    /// 取り消しの履歴には載せない。数秒あとに裏で起きるので、載せると、その時点でユーザーが
+    /// 取り消していた操作の「やり直し」が消えるため。
+    private func applyFetchedTitle(id: Todo.ID, url: URL, urlTitle: String, fetched: String?) {
+        guard let index = todos.firstIndex(where: { $0.id == id }),
+            todos[index].title == urlTitle, todos[index].titleURL == url
+        else { return }
+        todos[index].title = fetched.flatMap(Self.normalizedTitle) ?? LinkTitleFetcher.domainName(of: url)
+        save()
     }
 
     /// 入力された文字列を、タイトルと、そこから取り出したタグ・タイトルのリンクにする。
@@ -202,7 +238,9 @@ final class TodoStore {
     /// タグは、全 Todo（アーカイブも含む）にすでにある同じタグの書き方にそろえる。
     /// 複数の書き方があれば、配列で先にある Todo の書き方にする。1回の入力の中の重複は、
     /// 最初に出た書き方を残す。
-    private func titleParts(from text: String) -> (title: String, tags: [String], link: URL?)? {
+    private func titleParts(from text: String) -> (
+        title: String, tags: [String], link: URL?, isLinkWholeTitle: Bool
+    )? {
         guard let normalized = Self.normalizedTitle(text) else { return nil }
         let parsed = TagParser.parse(normalized)
         guard !parsed.title.isEmpty else { return nil }
@@ -214,7 +252,7 @@ final class TodoStore {
             if !tags.contains(where: { TagParser.isSameTag($0, canonical) }) { tags.append(canonical) }
         }
         let extracted = LinkTitleFetcher.extract(from: parsed.title)
-        return (extracted.title, tags, extracted.url)
+        return (extracted.title, tags, extracted.url, extracted.isWholeTitle)
     }
 
     // MARK: - タイトルのリンク
