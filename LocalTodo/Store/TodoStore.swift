@@ -410,13 +410,31 @@ final class TodoStore {
     }
 
     /// Inbox かアーカイブかを問わず1件を取り除く。見つからなければ何もしない。
-    /// 保留中なら保留から外す（消した Todo に完了日時を書かないため）。
     func delete(id: Todo.ID) {
-        guard let index = todos.firstIndex(where: { $0.id == id }) else { return }
-        let removed = todos.remove(at: index)
-        if pendingToggles.removeValue(forKey: id) != nil { restartGraceTimer() }
+        delete(ids: [id])
+    }
+
+    /// 複数件をまとめて取り除き、1回の操作として取り消しの履歴に載せる。見つからない ID は無視し、
+    /// 1件も見つからなければ何もしない。保留中なら保留から外す（消した Todo に完了日時を書かないため）。
+    func delete(ids: some Collection<Todo.ID>) {
+        // 後ろから取り除く（取り消しは逆の順に当てるので、元の位置にそのまま戻る）
+        let targets = todos.enumerated().filter { ids.contains($0.element.id) }.reversed()
+        guard !targets.isEmpty else { return }
+        var mutations: [Mutation] = []
+        var changedPending = false
+        for (index, _) in targets {
+            let removed = todos.remove(at: index)
+            if pendingToggles.removeValue(forKey: removed.id) != nil { changedPending = true }
+            mutations.append(.delete(removed, at: index))
+        }
+        if changedPending { restartGraceTimer() }
         save()
-        recordUndo("削除", [.delete(removed, at: index)])
+        recordUndo(Self.countedName("削除", count: mutations.count), mutations)
+    }
+
+    /// 取り消しの名前。複数件のときは「3件の削除」のように件数を付ける。
+    private static func countedName(_ name: String, count: Int) -> String {
+        count > 1 ? "\(count)件の\(name)" : name
     }
 
     // MARK: - 完了とアーカイブ（保留）
@@ -428,6 +446,18 @@ final class TodoStore {
         guard todos.contains(where: { $0.id == id }) else { return }
         if pendingToggles.removeValue(forKey: id) == nil {
             pendingToggles[id] = now()
+        }
+        restartGraceTimer()
+    }
+
+    /// 複数件の完了のチェックを、まとめて入れる（外す）。1件ずつ `toggleCompletion(id:)` を呼ぶのと同じで、
+    /// 猶予は全件で共通になる（全件を同じ時刻に確定する）。
+    func toggleCompletion(ids: some Collection<Todo.ID>) {
+        let targets = todos.map(\.id).filter { ids.contains($0) }
+        guard !targets.isEmpty else { return }
+        let checkedAt = now()
+        for id in targets {
+            if pendingToggles.removeValue(forKey: id) == nil { pendingToggles[id] = checkedAt }
         }
         restartGraceTimer()
     }
@@ -444,15 +474,20 @@ final class TodoStore {
     var pendingActionName: String {
         var completes = false
         var restores = false
+        var count = 0
         for id in pendingToggles.keys {
             guard let todo = todos.first(where: { $0.id == id }) else { continue }
+            count += 1
             if todo.isArchived { restores = true } else { completes = true }
         }
-        return completes || restores ? Self.completionActionName(completes: completes, restores: restores) : ""
+        return count > 0
+            ? Self.completionActionName(completes: completes, restores: restores, count: count) : ""
     }
 
-    private static func completionActionName(completes: Bool, restores: Bool) -> String {
-        completes && restores ? "完了と戻す" : completes ? "完了" : "戻す"
+    private static func completionActionName(completes: Bool, restores: Bool, count: Int) -> String {
+        // 完了と戻すが混ざるのは、チェックを別々に入れたときだけ（Space でまとめた選択は同じ一覧の行）。
+        // 混ざったときは、件数を付けない
+        completes && restores ? "完了と戻す" : countedName(completes ? "完了" : "戻す", count: count)
     }
 
     /// 保留中のものをまとめて確定する。Inbox の Todo にはチェックした時刻を完了日時として入れ、
@@ -475,7 +510,9 @@ final class TodoStore {
         pendingToggles = [:]
         save()
         if !mutations.isEmpty {
-            recordUndo(Self.completionActionName(completes: completes, restores: restores), mutations)
+            recordUndo(
+                Self.completionActionName(completes: completes, restores: restores, count: mutations.count),
+                mutations)
         }
     }
 

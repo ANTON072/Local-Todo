@@ -7,10 +7,14 @@ struct TodoListView: View {
     /// Inbox の並び順。アーカイブでは使わない。
     let sortOrder: InboxSortOrder
 
-    @Binding var selection: Todo.ID?
+    /// 選択。ウィンドウの外（メニューの ⌘N など）から動かす値を `focusNewTodoRequest` で受ける。
+    @Binding var selection: Set<Todo.ID>
+    /// 増えるたびに、新規入力欄へフォーカスを移す（⌘N）。
+    let focusNewTodoRequest: Int
 
     @State private var inputText = ""
     @FocusState private var isInputFocused: Bool
+    @FocusState private var isListFocused: Bool
     /// 畳んでいる見出し。`DueHeading` の文字列をカンマでつないで保存し、次の起動でも保つ。
     @AppStorage("collapsedDueHeadings") private var collapsedRaw = ""
 
@@ -38,20 +42,45 @@ struct TodoListView: View {
             .listStyle(.inset)
             .scrollContentBackground(.hidden)
             .background(Self.listBackground)
+            .focused($isListFocused)
             // 入力欄にフォーカスがあるときは、入力欄の標準の ⌘⌫（行頭まで消す）のままにするため、一覧のキー入力で受ける
-            .onKeyPress(.delete, phases: .down) { press in
-                guard press.modifiers.contains(.command), kind == .inbox, let selection else { return .ignored }
-                store.delete(id: selection)
+            // `.onKeyPress(.delete)` は ⌘⌫ で呼ばれないので、すべてのキーを受けて、届いた文字（⌫）で確かめる
+            .onKeyPress(phases: .down) { press in
+                guard press.characters == Self.deleteCharacter, press.modifiers.contains(.command), kind == .inbox,
+                    !selection.isEmpty
+                else { return .ignored }
+                store.delete(ids: selection)
+                selection = []
+                return .handled
+            }
+            // ⌘A は見えている行だけを選ぶ（畳んだ見出しの中の行は選ばない）。入力欄では標準の全選択のままにするため、
+            // 一覧のキー入力で受ける
+            .onKeyPress(characters: ["a"], phases: .down) { press in
+                guard press.modifiers == .command else { return .ignored }
+                var selected = TodoSelection(selection)
+                selected.selectAll(in: visibleIDs)
+                selection = selected.ids
+                return .handled
+            }
+            // 入力欄の空白の入力を邪魔しないよう、これも一覧のキー入力で受ける
+            .onKeyPress(.space, phases: .down) { press in
+                guard press.modifiers.isEmpty, !selection.isEmpty else { return .ignored }
+                store.toggleCompletion(ids: selection)
                 return .handled
             }
         }
         .navigationTitle(kind.title)
         .onChange(of: kind) {
-            selection = nil
+            selection = []
         }
         // 確定でこの一覧から消えた行を選んでいたら、選択を外す
         .onChange(of: kind.todos(in: store, order: sortOrder).map(\.id)) { _, ids in
-            if let selection, !ids.contains(selection) { self.selection = nil }
+            let remaining = selection.intersection(ids)
+            if remaining != selection { selection = remaining }
+        }
+        // ⌘N：新規入力欄へ。Inbox への切り替えは呼んだ側がしているので、欄が出てからフォーカスを移す
+        .onChange(of: focusNewTodoRequest) {
+            DispatchQueue.main.async { isInputFocused = true }
         }
         // 操作の結果で Todo が畳んだ見出しに入った（追加・期限日の変更・取り消し・やり直しなど）ときは、
         // その見出しを開いて、行が隠れないようにする。畳むのはユーザー自身の操作のときだけ。
@@ -66,11 +95,7 @@ struct TodoListView: View {
         // 作成日順で選んだ Todo が、期限日順に戻したとき畳んだ見出しに入ると、行が隠れたまま
         // 詳細ペインで編集できてしまう。畳んだとき（toggleCollapsed）と同じく、選択を外す。
         .onChange(of: sortOrder) {
-            guard showsHeadings, let selection else { return }
-            let hidden = store.inboxSections(now: .now).contains { section in
-                collapsedHeadings.contains(section.heading) && section.todos.contains { $0.id == selection }
-            }
-            if hidden { self.selection = nil }
+            retainVisibleSelection()
         }
         .onAppear {
             isInputFocused = kind.showsNewTodoField
@@ -78,6 +103,21 @@ struct TodoListView: View {
         // 新規入力欄が空でフォーカスされているあいだ、⌘Z は TodoStore の取り消しに渡す（UndoRouter）
         .onChange(of: isInputFocused) { updateRouter() }
         .onChange(of: inputText) { updateRouter() }
+    }
+
+    /// ⌫ のキーで届く文字。
+    private static let deleteCharacter = "\u{7F}"
+
+    /// 一覧に見えている行（畳んだ見出しの中の行を含まない）。
+    private var visibleIDs: [Todo.ID] {
+        kind.visibleTodoIDs(in: store, order: sortOrder, collapsedHeadings: collapsedHeadings, now: .now)
+    }
+
+    /// 見えなくなった行を選択から外す。
+    private func retainVisibleSelection() {
+        var selected = TodoSelection(selection)
+        selected.retainVisible(visibleIDs)
+        if selected.ids != selection { selection = selected.ids }
     }
 
     /// 見出しは、Inbox を期限日順で並べているときだけ出す。
@@ -95,7 +135,7 @@ struct TodoListView: View {
         .padding(.horizontal, 6)
         .padding(.vertical, 8)
         .listRowSeparator(.hidden)
-        .listRowBackground(card(isSelected: todo.id == selection, showsPastDueBar: emphasis == .pastDue))
+        .listRowBackground(card(isSelected: selection.contains(todo.id), showsPastDueBar: emphasis == .pastDue))
         .background(SelectionHighlightRemover())
         // ダブルクリックでリンクを開く。単なるクリック（選択）の邪魔をしないよう、同時に受ける。
         // ⌘クリックは複数選択に使うので、リンクを開く操作には使わない
@@ -142,16 +182,16 @@ struct TodoListView: View {
         .accessibilityLabel("\(section.heading.label)、\(section.todos.count)件、\(isCollapsed ? "畳んでいる" : "開いている")")
     }
 
-    /// 畳むとき、その見出しの中に選択中の Todo があれば選択を外す（隠れた行を詳細ペインで編集させないため）。
+    /// 畳むとき、その見出しの中の Todo を選択から外す（隠れた行に Space や ⌘⌫ が効かないようにするため）。
+    /// 見出しの外の選択は残す。
     private func toggleCollapsed(_ section: DueSection) {
         var collapsed = collapsedHeadings
         if collapsed.contains(section.heading) {
             collapsed.remove(section.heading)
         } else {
             collapsed.insert(section.heading)
-            if let selection, section.todos.contains(where: { $0.id == selection }) {
-                self.selection = nil
-            }
+            let hidden = Set(section.todos.map(\.id))
+            selection.subtract(hidden)
         }
         collapsedHeadings = collapsed
     }
@@ -234,6 +274,11 @@ struct TodoListView: View {
             TextField("新しい Todo（⌘Enter で追加）", text: $inputText)
                 .textFieldStyle(.plain)
                 .focused($isInputFocused)
+                // Esc：一覧へフォーカスを戻す（選択はそのまま残る）
+                .onKeyPress(.escape, phases: .down) { _ in
+                    isListFocused = true
+                    return .handled
+                }
                 // Enter だけでは追加しない（日本語入力の変換確定で誤って登録しないため）
                 .onKeyPress(.return, phases: .down) { press in
                     guard press.modifiers.contains(.command), !isComposingText else { return .ignored }
