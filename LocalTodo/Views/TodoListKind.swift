@@ -37,20 +37,25 @@ enum TodoListKind: Hashable, CaseIterable {
         self == .inbox
     }
 
-    func todos(in store: TodoStore, order: InboxSortOrder = .dueDate) -> [Todo] {
+    func todos(
+        in store: TodoStore, order: InboxSortOrder = .dueDate, filter: TodoFilter = TodoFilter(), now: Date? = nil
+    ) -> [Todo] {
         switch self {
-        case .inbox: store.inboxTodos(order: order)
-        case .archive: store.archivedTodos
+        case .inbox: store.inboxTodos(order: order, filter: filter, now: now)
+        case .archive: store.archivedTodos(filter: filter, now: now)
         }
     }
 
     /// 一覧に見えている行の ID を、表示順に返す。Inbox を期限日順で並べているときは、
     /// 畳んだ見出しの中の行を含めない。作成日順とアーカイブには見出しがないので、全行が見える。
     func visibleTodoIDs(
-        in store: TodoStore, order: InboxSortOrder, collapsedHeadings: Set<DueHeading>, now: Date
+        in store: TodoStore, order: InboxSortOrder, collapsedHeadings: Set<DueHeading>, now: Date,
+        filter: TodoFilter = TodoFilter()
     ) -> [Todo.ID] {
-        guard self == .inbox, order == .dueDate else { return todos(in: store, order: order).map(\.id) }
-        return store.inboxSections(now: now)
+        guard self == .inbox, order == .dueDate else {
+            return todos(in: store, order: order, filter: filter, now: now).map(\.id)
+        }
+        return store.inboxSections(now: now, filter: filter)
             .filter { !collapsedHeadings.contains($0.heading) }
             .flatMap { $0.todos.map(\.id) }
     }

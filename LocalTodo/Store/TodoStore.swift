@@ -98,8 +98,13 @@ final class TodoStore {
 
     /// 並び順を指定した Inbox。作成日順は、期限日と関係なく作成日時の新しい順
     /// （同じなら、あとから加わったものを上にする）。
-    func inboxTodos(order: InboxSortOrder) -> [Todo] {
-        let active = todos.enumerated().filter { !$0.element.isArchived }
+    ///
+    /// `filter` に合うものだけを返す。「今日」は `now`（なければストアの時計）で決める。
+    func inboxTodos(order: InboxSortOrder, filter: TodoFilter = TodoFilter(), now: Date? = nil) -> [Todo] {
+        let today = now ?? self.now()
+        let active = todos.enumerated().filter {
+            !$0.element.isArchived && filter.matches($0.element, now: today, calendar: calendar)
+        }
         switch order {
         case .dueDate:
             return active.sorted { lhs, rhs in
@@ -122,8 +127,10 @@ final class TodoStore {
 
     /// Inbox を見出しで区切ったもの。見出しは「期限切れ」「今日」「明日以降」「期限なし」の順で、
     /// Todo が1件もない見出しは含めない。「今日」は `now` で決める（呼ぶたびに取り直す）。
-    func inboxSections(now: Date) -> [DueSection] {
-        let grouped = Dictionary(grouping: inboxTodos) { $0.dueHeading(now: now, calendar: calendar) }
+    func inboxSections(now: Date, filter: TodoFilter = TodoFilter()) -> [DueSection] {
+        let grouped = Dictionary(grouping: inboxTodos(order: .dueDate, filter: filter, now: now)) {
+            $0.dueHeading(now: now, calendar: calendar)
+        }
         return DueHeading.allCases.compactMap { heading in
             grouped[heading].map { DueSection(heading: heading, todos: $0) }
         }
@@ -131,7 +138,16 @@ final class TodoStore {
 
     /// 完了日時の新しい順。
     var archivedTodos: [Todo] {
-        sortedNewestFirst(todos.filter(\.isArchived), by: { $0.completedAt ?? .distantPast })
+        archivedTodos(filter: TodoFilter())
+    }
+
+    /// `filter` に合うアーカイブの Todo。保留中（アーカイブで「戻す」のチェックを入れたもの）も、
+    /// まだアーカイブにあるので含める。
+    func archivedTodos(filter: TodoFilter, now: Date? = nil) -> [Todo] {
+        let today = now ?? self.now()
+        return sortedNewestFirst(
+            todos.filter { $0.isArchived && filter.matches($0, now: today, calendar: calendar) },
+            by: { $0.completedAt ?? .distantPast })
     }
 
     /// 日時が同じなら、あとから加わったもの（配列で後ろにあるもの）を上にする。
