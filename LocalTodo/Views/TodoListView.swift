@@ -21,7 +21,8 @@ struct TodoListView: View {
     @State private var inputText = ""
     /// フィルタ中に追加して、条件に合わなくても一覧に残している Todo（選択には入れない）。
     @State private var kept = KeptTodos()
-    @FocusState private var isInputFocused: Bool
+    /// 新規入力欄にフォーカスがあるか（`TaggedTextField` と双方向）。
+    @State private var isInputFocused = false
     @FocusState private var isListFocused: Bool
     @FocusState private var isSearchFocused: Bool
     /// 完全削除の確認を出している Todo。nil なら確認は出していない（確認のあいだも選択は変えない）。
@@ -200,6 +201,9 @@ struct TodoListView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
     }
+
+    /// 新規入力欄の1行の高さ（`TaggedTextField` は1行のとき、この高さで置く）。
+    private static let inputLineHeight = ceil(NSFont.preferredFont(forTextStyle: .body).boundingRectForFont.height)
 
     /// ⌫ のキーで届く文字。
     private static let deleteCharacter = "\u{7F}"
@@ -386,22 +390,21 @@ struct TodoListView: View {
         HStack(spacing: 6) {
             Image(systemName: "plus")
                 .foregroundStyle(.secondary)
-            TextField("新しい Todo（⌘Enter で追加）", text: $inputText)
-                .textFieldStyle(.plain)
-                .focused($isInputFocused)
-                // Esc：一覧へフォーカスを戻す（選択はそのまま残る）
-                .onKeyPress(.escape, phases: .down) { _ in
-                    isListFocused = true
-                    return .handled
-                }
-                // Enter だけでは追加しない（日本語入力の変換確定で誤って登録しないため）
-                .onKeyPress(.return, phases: .down) { press in
-                    guard press.modifiers.contains(.command), !isComposingText else { return .ignored }
+            TaggedTextField(
+                text: $inputText, placeholder: "新しい Todo（⌘Enter で追加）", wraps: false,
+                allTags: { store.todos.flatMap(\.tags) }, isFocused: $isInputFocused,
+                onCommit: {
                     let result = NewTodoInput.submitAdding(inputText, to: store, tags: filter.tags)
                     inputText = result.text
                     if let added = result.added { kept.add(added) }
-                    return .handled
+                },
+                // Esc：一覧へフォーカスを戻す（選択はそのまま残る）
+                onEscape: {
+                    isInputFocused = false
+                    isListFocused = true
                 }
+            )
+            .frame(height: Self.inputLineHeight)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
@@ -410,12 +413,6 @@ struct TodoListView: View {
             RoundedRectangle(cornerRadius: 8)
                 .strokeBorder(isInputFocused ? Color.accentColor : Color(nsColor: .separatorColor), lineWidth: 1)
         }
-    }
-
-    /// 日本語入力で変換中（未確定の文字がある）か。変換中に追加すると、確定済みの部分だけが
-    /// Todo になり、入力欄には未確定の文字が残ってしまうため、⌘Enter を受け付けない。
-    private var isComposingText: Bool {
-        (NSApp.keyWindow?.firstResponder as? NSTextView)?.hasMarkedText() ?? false
     }
 }
 
