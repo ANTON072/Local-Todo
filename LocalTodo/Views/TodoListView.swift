@@ -15,6 +15,8 @@ struct TodoListView: View {
     @Binding var filter: TodoFilter
     /// 増えるたびに、キーワード欄へフォーカスを移す（⌘F）。
     let focusSearchRequest: Int
+    /// 「今日」を決める時刻。日付が変わると、呼んだ側（`DayTracker`）が新しい値を渡す。
+    let now: Date
 
     @State private var inputText = ""
     @FocusState private var isInputFocused: Bool
@@ -40,7 +42,7 @@ struct TodoListView: View {
             }
             List(selection: $selection) {
                 if showsHeadings {
-                    ForEach(store.inboxSections(now: .now, filter: filter)) { section in
+                    ForEach(store.inboxSections(now: now, filter: filter)) { section in
                         Section {
                             if !collapsedHeadings.contains(section.heading) {
                                 ForEach(section.todos) { todo in row(todo) }
@@ -124,6 +126,10 @@ struct TodoListView: View {
         .onChange(of: filter) {
             retainVisibleSelection()
         }
+        // 日付が変わって、畳んだ見出しに入った行は、見えないので選択から外す
+        .onChange(of: today) {
+            retainVisibleSelection()
+        }
         // ⌘F：キーワード欄へ
         .onChange(of: focusSearchRequest) {
             DispatchQueue.main.async { isSearchFocused = true }
@@ -135,7 +141,7 @@ struct TodoListView: View {
         // 操作の結果で Todo が畳んだ見出しに入った（追加・期限日の変更・取り消し・やり直しなど）ときは、
         // その見出しを開いて、行が隠れないようにする。畳むのはユーザー自身の操作のときだけ。
         .onChange(of: headingSnapshot) { old, new in
-            guard old.isInbox, new.isInbox, old.filter == new.filter else { return }
+            guard old.isInbox, new.isInbox, old.filter == new.filter, old.today == new.today else { return }
             var opened = collapsedHeadings
             for (id, heading) in new.headings where old.headings[id] != heading {
                 opened.remove(heading)
@@ -157,7 +163,7 @@ struct TodoListView: View {
 
     /// 今の一覧に、フィルタを通して並べた Todo。
     private var shownTodos: [Todo] {
-        kind.todos(in: store, order: sortOrder, filter: filter)
+        kind.todos(in: store, order: sortOrder, filter: filter, now: now)
     }
 
     /// アーカイブの上に置く、完全削除するボタン。キーワードで絞っているときは、表示中の件だけを消す。
@@ -183,7 +189,7 @@ struct TodoListView: View {
     /// 一覧に見えている行（畳んだ見出しの中の行を含まない）。
     private var visibleIDs: [Todo.ID] {
         kind.visibleTodoIDs(
-            in: store, order: sortOrder, collapsedHeadings: collapsedHeadings, now: .now, filter: filter)
+            in: store, order: sortOrder, collapsedHeadings: collapsedHeadings, now: now, filter: filter)
     }
 
     /// 見えなくなった行を選択から外す。
@@ -202,7 +208,7 @@ struct TodoListView: View {
         let isChecked = store.isShownCompleted(id: todo.id)
         let emphasis = dueEmphasis(of: todo, isChecked: isChecked)
         return TodoRowView(
-            todo: todo, isChecked: isChecked, dueEmphasis: emphasis,
+            todo: todo, isChecked: isChecked, dueEmphasis: emphasis, now: now,
             onToggle: { store.toggleCompletion(id: todo.id) }
         )
         .padding(.horizontal, 6)
@@ -236,7 +242,7 @@ struct TodoListView: View {
     /// 期限の強調は Inbox の行だけ。完了にした行（保留中を含む）には付けない。
     private func dueEmphasis(of todo: Todo, isChecked: Bool) -> TodoRowView.DueEmphasis {
         guard kind == .inbox, !isChecked else { return .none }
-        return TodoRowView.DueEmphasis(heading: todo.dueHeading(now: .now, calendar: store.calendar))
+        return TodoRowView.DueEmphasis(heading: todo.dueHeading(now: now, calendar: store.calendar))
     }
 
     /// 見出し。左の矢印と見出しをクリックすると、畳む・開くを切り替える。横に、いま出ている行の数を出す。
@@ -290,15 +296,21 @@ struct TodoListView: View {
         let headings: [Todo.ID: DueHeading]
         /// フィルタを変えて現れた行は、見出しが変わったのではないので、畳んだ見出しを開かない。
         let filter: TodoFilter
+        /// 日付が変わって見出しが移った行も、操作の結果ではないので、畳んだ見出しを開かない。
+        let today: CalendarDay
+    }
+
+    private var today: CalendarDay {
+        CalendarDay(now, calendar: store.calendar)
     }
 
     private var headingSnapshot: HeadingSnapshot {
-        guard showsHeadings else { return HeadingSnapshot(isInbox: false, headings: [:], filter: filter) }
+        guard showsHeadings else { return HeadingSnapshot(isInbox: false, headings: [:], filter: filter, today: today) }
         var headings: [Todo.ID: DueHeading] = [:]
-        for section in store.inboxSections(now: .now, filter: filter) {
+        for section in store.inboxSections(now: now, filter: filter) {
             for todo in section.todos { headings[todo.id] = section.heading }
         }
-        return HeadingSnapshot(isInbox: true, headings: headings, filter: filter)
+        return HeadingSnapshot(isInbox: true, headings: headings, filter: filter, today: today)
     }
 
     /// 行を1件ずつ浮かせるカード。上下にすき間を空けて、隣の行と区切る。
