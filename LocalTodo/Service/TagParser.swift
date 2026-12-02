@@ -69,6 +69,41 @@ enum TagParser {
         return ParsedTags(names: names, title: title, ranges: ranges)
     }
 
+    /// タグ欄に打たれた文字列を、空白で区切った語ごとにタグにする。`#` は付けても省いてもよい。
+    ///
+    /// 規則：
+    /// - 語の先頭の `#`／`＃` は1つだけ外し、残りをタグ名にする。
+    /// - 名前が空になる語（`#` だけ）と、名前に `#`／`＃` を含む語（`C#`、`##牛乳`）はタグにしない。
+    ///   タグは `#` を付けずに保存して表示で `#` を付けるので、`#` を含む名前は保存した名前と
+    ///   見た目が食い違うため（`parse` の規則と同じ）。
+    /// - タグにしなかった語は、元の書き方のまま `rest` に空白1つで並べて返す。入力欄に残すため。
+    ///
+    /// 重複を消す・既存の書き方にそろえるのは、既存のタグを持つ側（`TodoStore`）の仕事。
+    static func parseList(_ text: String) -> (names: [String], rest: String) {
+        var names: [String] = []
+        var rest: [String] = []
+        for word in splitWords(text) {
+            let name = word.first.flatMap { isTagMark($0) } == true ? String(word.dropFirst()) : word
+            if name.isEmpty || name.contains(where: isTagMark) {
+                rest.append(word)
+            } else {
+                names.append(name)
+            }
+        }
+        return (names, rest.joined(separator: " "))
+    }
+
+    /// 半角・全角の空白と改行で区切った語。
+    private static func splitWords(_ text: String) -> [String] {
+        text.unicodeScalars
+            .split(whereSeparator: { CharacterSet.whitespacesAndNewlines.contains($0) })
+            .map { String(String.UnicodeScalarView($0)) }
+    }
+
+    private static func isTagMark(_ character: Character) -> Bool {
+        character == "#" || character == "＃"
+    }
+
     /// 2つのタグが同じか。半角の `A–Z`／`a–z` の大文字・小文字だけを区別しない。
     /// 全角の英字・アクセント付きの文字・ひらがなとカタカナは、別のものとして扱う。
     static func isSameTag(_ lhs: String, _ rhs: String) -> Bool {
