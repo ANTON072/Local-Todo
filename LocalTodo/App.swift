@@ -177,12 +177,21 @@ enum ViewState {
 private struct ContentView: View {
     let store: TodoStore
     let undoRouter: UndoRouter
+
+    init(store: TodoStore, undoRouter: UndoRouter) {
+        self.store = store
+        self.undoRouter = undoRouter
+        _dayTracker = State(initialValue: DayTracker(calendar: store.calendar))
+    }
+
     /// 選んでいた画面と Inbox の並び順。文字列で保存し、読めない値は既定値（Inbox・期限日順）にする。
     @AppStorage(ViewState.listKindKey) private var storedListKind = ""
     @AppStorage(ViewState.sortOrderKey) private var storedSortOrder = ""
     @AppStorage(ViewState.inboxFilterKey) private var storedInboxFilter = ""
     @AppStorage(ViewState.archiveFilterKey) private var storedArchiveFilter = ""
     @State private var selection: Set<Todo.ID> = []
+    /// 「いま何日か」。日付が変わったときだけ更新し、見出しや期限切れバッジを取り直させる。
+    @State private var dayTracker: DayTracker
     /// 増えるたびに新規入力欄へ移る（⌘N）。
     @State private var newTodoRequest = 0
     /// 増えるたびにキーワード欄へ移る（⌘F）。
@@ -242,12 +251,13 @@ private struct ContentView: View {
     var body: some View {
         // 詳細ペインは右だけを隠せるよう、3列目ではなく inspector にする（NavigationSplitView は右の列だけを隠せない）
         NavigationSplitView {
-            SidebarView(selection: listKind)
+            SidebarView(selection: listKind, overdueCount: store.overdueCount(now: dayTracker.now))
         } detail: {
             TodoListView(
                 store: store, undoRouter: undoRouter, kind: listKind.wrappedValue,
                 sortOrder: sortOrder.wrappedValue, selection: $selection,
-                focusNewTodoRequest: newTodoRequest, filter: filter, focusSearchRequest: searchRequest
+                focusNewTodoRequest: newTodoRequest, filter: filter, focusSearchRequest: searchRequest,
+                now: dayTracker.now
             )
             .inspector(isPresented: $showsDetailPane) {
                 Group {
@@ -288,6 +298,13 @@ private struct ContentView: View {
         .focusedSceneValue(\.selectedTitleLink, selectedTitleLink)
         .focusedSceneValue(\.listCommands, listCommands)
         .frame(minWidth: 800, minHeight: 500)
+        // 日付が変わったら「今日」を取り直す。スリープ中に日付をまたいだときは、復帰で確かめる
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
+            dayTracker.refreshIfDayChanged()
+        }
+        .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didWakeNotification)) { _ in
+            dayTracker.refreshIfDayChanged()
+        }
         // フォーカスの場所が変わったことを、⌘Z をどこへ渡すかの判断に反映する
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didUpdateNotification)) { _ in
             undoRouter.refresh()

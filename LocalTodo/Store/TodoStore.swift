@@ -136,6 +136,15 @@ final class TodoStore {
         }
     }
 
+    /// 期限切れバッジに出す件数。Inbox の Todo のうち、期限日が昨日以前で、見た目で完了していないもの。
+    /// 保留中（完了のチェックを入れたもの）は見た目が完了なので数えない。フィルタには左右されない。
+    func overdueCount(now: Date? = nil) -> Int {
+        let today = CalendarDay(now ?? self.now(), calendar: calendar)
+        return todos.filter { todo in
+            !todo.isArchived && pendingToggles[todo.id] == nil && (todo.dueDate.map { $0 < today } ?? false)
+        }.count
+    }
+
     /// 完了日時の新しい順。
     var archivedTodos: [Todo] {
         archivedTodos(filter: TodoFilter())

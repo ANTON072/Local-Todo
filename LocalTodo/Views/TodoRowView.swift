@@ -6,6 +6,8 @@ struct TodoRowView: View {
     let isChecked: Bool
     /// 期限日の強調。Inbox の、まだ完了にしていない行だけに付ける（アーカイブと保留中には付けない）。
     var dueEmphasis: DueEmphasis = .none
+    /// 「今日」を決める時刻。日付が変わったときに、行の期限の文字を書き直すため、呼んだ側から受け取る。
+    var now: Date = .now
     let onToggle: () -> Void
 
     @Environment(\.colorScheme) private var colorScheme
@@ -55,7 +57,7 @@ struct TodoRowView: View {
                         .accessibilityLabel("リンクを開く")
                     }
                 }
-                let dueText = todo.dueDateRowText(now: .now, calendar: .current)
+                let dueText = todo.dueDateRowText(now: now, calendar: .current)
                 if dueText != nil || !todo.links.isEmpty || !todo.tags.isEmpty {
                     // 期限日のあとに、タグのチップを続ける。1行に収まらない分は右端で切る
                     // （折り返さないので、行の高さは1行か2行のどちらかになる）。
