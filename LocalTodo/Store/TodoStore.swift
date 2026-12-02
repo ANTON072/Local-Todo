@@ -99,11 +99,16 @@ final class TodoStore {
     /// 並び順を指定した Inbox。作成日順は、期限日と関係なく作成日時の新しい順
     /// （同じなら、あとから加わったものを上にする）。
     ///
-    /// `filter` に合うものだけを返す。「今日」は `now`（なければストアの時計）で決める。
-    func inboxTodos(order: InboxSortOrder, filter: TodoFilter = TodoFilter(), now: Date? = nil) -> [Todo] {
+    /// `filter` に合うものと、`keeping` の ID（条件に合わなくても残す。「フィルタ対象外」）だけを返す。
+    /// 選択はビューが持つので、ストアは渡された ID を含めるだけにする。
+    /// 「今日」は `now`（なければストアの時計）で決める。
+    func inboxTodos(
+        order: InboxSortOrder, filter: TodoFilter = TodoFilter(), keeping: Set<Todo.ID> = [], now: Date? = nil
+    ) -> [Todo] {
         let today = now ?? self.now()
         let active = todos.enumerated().filter {
-            !$0.element.isArchived && filter.matches($0.element, now: today, calendar: calendar)
+            !$0.element.isArchived
+                && (keeping.contains($0.element.id) || filter.matches($0.element, now: today, calendar: calendar))
         }
         switch order {
         case .dueDate:
@@ -127,8 +132,8 @@ final class TodoStore {
 
     /// Inbox を見出しで区切ったもの。見出しは「期限切れ」「今日」「明日以降」「期限なし」の順で、
     /// Todo が1件もない見出しは含めない。「今日」は `now` で決める（呼ぶたびに取り直す）。
-    func inboxSections(now: Date, filter: TodoFilter = TodoFilter()) -> [DueSection] {
-        let grouped = Dictionary(grouping: inboxTodos(order: .dueDate, filter: filter, now: now)) {
+    func inboxSections(now: Date, filter: TodoFilter = TodoFilter(), keeping: Set<Todo.ID> = []) -> [DueSection] {
+        let grouped = Dictionary(grouping: inboxTodos(order: .dueDate, filter: filter, keeping: keeping, now: now)) {
             $0.dueHeading(now: now, calendar: calendar)
         }
         return DueHeading.allCases.compactMap { heading in
@@ -150,12 +155,14 @@ final class TodoStore {
         archivedTodos(filter: TodoFilter())
     }
 
-    /// `filter` に合うアーカイブの Todo。保留中（アーカイブで「戻す」のチェックを入れたもの）も、
-    /// まだアーカイブにあるので含める。
-    func archivedTodos(filter: TodoFilter, now: Date? = nil) -> [Todo] {
+    /// `filter` に合うアーカイブの Todo と、`keeping` の ID（条件に合わなくても残す）。
+    /// 保留中（アーカイブで「戻す」のチェックを入れたもの）も、まだアーカイブにあるので含める。
+    func archivedTodos(filter: TodoFilter, keeping: Set<Todo.ID> = [], now: Date? = nil) -> [Todo] {
         let today = now ?? self.now()
         return sortedNewestFirst(
-            todos.filter { $0.isArchived && filter.matches($0, now: today, calendar: calendar) },
+            todos.filter {
+                $0.isArchived && (keeping.contains($0.id) || filter.matches($0, now: today, calendar: calendar))
+            },
             by: { $0.completedAt ?? .distantPast })
     }
 

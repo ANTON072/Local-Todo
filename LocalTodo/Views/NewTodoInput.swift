@@ -3,6 +3,13 @@ enum NewTodoInput {
     /// store に追加し、入力欄に残す文字列を返す。
     /// 追加できたら空にする。空白だけで追加できなかったら、打った文字を残す。
     static func submit(_ text: String, to store: TodoStore) -> String {
-        store.add(title: text) == nil ? text : ""
+        submitAdding(text, to: store).text
+    }
+
+    /// `submit` と同じ。追加した Todo の ID も返す（追加できなかったら nil）。
+    /// フィルタ中に追加した Todo を、条件に合わなくても一覧に残すために、ビューが使う。
+    static func submitAdding(_ text: String, to store: TodoStore) -> (text: String, added: Todo.ID?) {
+        guard let todo = store.add(title: text) else { return (text, nil) }
+        return ("", todo.id)
     }
 }
