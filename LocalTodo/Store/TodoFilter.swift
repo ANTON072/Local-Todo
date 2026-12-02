@@ -67,13 +67,19 @@ struct TodoFilter: Equatable {
         dueRanges.isEmpty && !hasKeyword
     }
 
-    /// キーワードが効いているか。アーカイブの「表示中の n 件を完全に削除」の出し分けに使う。
+    /// キーワードが効いているか。アーカイブの「条件に合う n 件を完全に削除」の出し分けに使う。
     var hasKeyword: Bool {
         !Self.terms(of: keyword).isEmpty
     }
 
     func matches(_ todo: Todo, now: Date, calendar: Calendar) -> Bool {
         matchesDueRange(todo, now: now, calendar: calendar) && matchesKeyword(todo)
+    }
+
+    /// 「フィルタ対象外」か。`keeping` に入っていて、条件に合わない Todo だけが真になる。
+    /// 一覧の行に「フィルタ対象外」と出すかどうかの判定に使う。
+    func isOutsideFilter(_ todo: Todo, keeping: Set<Todo.ID>, now: Date, calendar: Calendar) -> Bool {
+        keeping.contains(todo.id) && !matches(todo, now: now, calendar: calendar)
     }
 
     private func matchesDueRange(_ todo: Todo, now: Date, calendar: Calendar) -> Bool {

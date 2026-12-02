@@ -8,6 +8,8 @@ struct TodoRowView: View {
     var dueEmphasis: DueEmphasis = .none
     /// 「今日」を決める時刻。日付が変わったときに、行の期限の文字を書き直すため、呼んだ側から受け取る。
     var now: Date = .now
+    /// フィルタの条件に合わないのに、直前の操作の結果を見失わないよう残している行か（「フィルタ対象外」）。
+    var isOutsideFilter = false
     let onToggle: () -> Void
 
     @Environment(\.colorScheme) private var colorScheme
@@ -55,6 +57,13 @@ struct TodoRowView: View {
                         .fixedSize()
                         .help("ブラウザで開く")
                         .accessibilityLabel("リンクを開く")
+                    }
+                    if isOutsideFilter {
+                        Spacer(minLength: 4)
+                        Text("フィルタ対象外")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize()
                     }
                 }
                 let dueText = todo.dueDateRowText(now: now, calendar: .current)

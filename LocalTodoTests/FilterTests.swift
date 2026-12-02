@@ -506,7 +506,207 @@ final class FilterTests: XCTestCase {
         XCTAssertEqual(selection.ids, [milk.id])
     }
 
+    // MARK: - フィルタ対象外（残す ID）
+
+    func testInboxKeepsNonMatchingTodoWhoseIDIsInKeepSet() throws {
+        let milk = try todo(title: "牛乳")
+        let egg = try todo(title: "卵")
+        let store = try makeStore([milk, egg])
+
+        let shown = store.inboxTodos(order: .dueDate, filter: TodoFilter(keyword: "牛乳"), keeping: [egg.id])
+
+        XCTAssertEqual(Set(shown.map(\.id)), [milk.id, egg.id])
+    }
+
+    func testInboxDoesNotIncludeNonMatchingTodoWhoseIDIsNotInKeepSet() throws {
+        let milk = try todo(title: "牛乳")
+        let egg = try todo(title: "卵")
+        let other = try todo(title: "資料")
+        let store = try makeStore([milk, egg, other])
+
+        let shown = store.inboxTodos(order: .dueDate, filter: TodoFilter(keyword: "牛乳"), keeping: [egg.id])
+
+        XCTAssertFalse(shown.map(\.id).contains(other.id))
+    }
+
+    func testInboxDoesNotDuplicateMatchingTodoInKeepSet() throws {
+        let milk = try todo(title: "牛乳")
+        let store = try makeStore([milk])
+
+        let shown = store.inboxTodos(order: .dueDate, filter: TodoFilter(keyword: "牛乳"), keeping: [milk.id])
+
+        XCTAssertEqual(shown.map(\.id), [milk.id])
+    }
+
+    func testInboxKeepsNonMatchingTodoOutOfRange() throws {
+        let tomorrow = try todo(title: "A", due: (2026, 11, 27))
+        let store = try makeStore([tomorrow])
+
+        let shown = store.inboxTodos(order: .dueDate, filter: TodoFilter(dueRanges: [.today]), keeping: [tomorrow.id])
+
+        XCTAssertEqual(shown.map(\.id), [tomorrow.id])
+    }
+
+    func testInboxWithEmptyKeepSetIsSameAsWithoutKeepSet() throws {
+        let milk = try todo(title: "牛乳")
+        let egg = try todo(title: "卵")
+        let store = try makeStore([milk, egg])
+        let filter = TodoFilter(keyword: "牛乳")
+
+        XCTAssertEqual(
+            store.inboxTodos(order: .dueDate, filter: filter, keeping: []).map(\.id),
+            store.inboxTodos(order: .dueDate, filter: filter).map(\.id))
+    }
+
+    func testInboxIgnoresUnknownIDInKeepSet() throws {
+        let milk = try todo(title: "牛乳")
+        let store = try makeStore([milk])
+
+        let shown = store.inboxTodos(order: .dueDate, filter: TodoFilter(keyword: "牛乳"), keeping: [UUID()])
+
+        XCTAssertEqual(shown.map(\.id), [milk.id])
+    }
+
+    /// 残す ID に入れても、アーカイブの Todo は Inbox に出ない。
+    func testInboxDoesNotKeepArchivedTodoInKeepSet() throws {
+        let done = try todo(title: "卵", completed: true)
+        let store = try makeStore([done])
+
+        let shown = store.inboxTodos(order: .dueDate, filter: TodoFilter(keyword: "牛乳"), keeping: [done.id])
+
+        XCTAssertTrue(shown.isEmpty)
+    }
+
+    /// 残した Todo も並び順に従って並ぶ（末尾に追い出されない）。
+    func testInboxKeptTodoFollowsSortOrder() throws {
+        let late = try todo(title: "牛乳", due: (2026, 11, 29))
+        let keptEarly = try todo(title: "卵", due: (2026, 11, 27))
+        let store = try makeStore([late, keptEarly])
+
+        let shown = store.inboxTodos(order: .dueDate, filter: TodoFilter(keyword: "牛乳"), keeping: [keptEarly.id])
+
+        XCTAssertEqual(shown.map(\.id), [keptEarly.id, late.id])
+    }
+
+    func testArchiveKeepsNonMatchingTodoWhoseIDIsInKeepSet() throws {
+        let milk = try todo(title: "牛乳", completed: true)
+        let egg = try todo(title: "卵", completed: true)
+        let store = try makeStore([milk, egg])
+
+        let shown = store.archivedTodos(filter: TodoFilter(keyword: "牛乳"), keeping: [egg.id])
+
+        XCTAssertEqual(Set(shown.map(\.id)), [milk.id, egg.id])
+    }
+
+    func testArchiveDoesNotIncludeNonMatchingTodoWhoseIDIsNotInKeepSet() throws {
+        let milk = try todo(title: "牛乳", completed: true)
+        let egg = try todo(title: "卵", completed: true)
+        let other = try todo(title: "資料", completed: true)
+        let store = try makeStore([milk, egg, other])
+
+        let shown = store.archivedTodos(filter: TodoFilter(keyword: "牛乳"), keeping: [egg.id])
+
+        XCTAssertFalse(shown.map(\.id).contains(other.id))
+    }
+
+    func testArchiveDoesNotDuplicateMatchingTodoInKeepSet() throws {
+        let milk = try todo(title: "牛乳", completed: true)
+        let store = try makeStore([milk])
+
+        let shown = store.archivedTodos(filter: TodoFilter(keyword: "牛乳"), keeping: [milk.id])
+
+        XCTAssertEqual(shown.map(\.id), [milk.id])
+    }
+
+    func testArchiveDoesNotKeepInboxTodoInKeepSet() throws {
+        let inbox = try todo(title: "卵")
+        let store = try makeStore([inbox])
+
+        XCTAssertTrue(store.archivedTodos(filter: TodoFilter(keyword: "牛乳"), keeping: [inbox.id]).isEmpty)
+    }
+
+    // MARK: - フィルタ対象外かどうかの判定
+
+    func testIsOutsideFilterTrueForKeptNonMatchingTodo() throws {
+        let egg = try todo(title: "卵")
+
+        XCTAssertTrue(isOutside(TodoFilter(keyword: "牛乳"), egg, keeping: [egg.id]))
+    }
+
+    func testIsOutsideFilterFalseForKeptMatchingTodo() throws {
+        let milk = try todo(title: "牛乳")
+
+        XCTAssertFalse(isOutside(TodoFilter(keyword: "牛乳"), milk, keeping: [milk.id]))
+    }
+
+    func testIsOutsideFilterFalseForNotKeptNonMatchingTodo() throws {
+        let egg = try todo(title: "卵")
+
+        XCTAssertFalse(isOutside(TodoFilter(keyword: "牛乳"), egg, keeping: []))
+    }
+
+    func testIsOutsideFilterFalseForNotKeptMatchingTodo() throws {
+        let milk = try todo(title: "牛乳")
+
+        XCTAssertFalse(isOutside(TodoFilter(keyword: "牛乳"), milk, keeping: []))
+    }
+
+    func testIsOutsideFilterFalseWhenFilterIsEmpty() throws {
+        let egg = try todo(title: "卵")
+
+        XCTAssertFalse(isOutside(TodoFilter(), egg, keeping: [egg.id]))
+    }
+
+    func testIsOutsideFilterUsesDueRange() throws {
+        let tomorrow = try todo(title: "A", due: (2026, 11, 27))
+
+        XCTAssertTrue(isOutside(TodoFilter(dueRanges: [.today]), tomorrow, keeping: [tomorrow.id]))
+    }
+
+    /// 編集で条件に合うようになったら、残す ID に入っていても対象外ではなくなる。
+    func testIsOutsideFilterBecomesFalseWhenEditedToMatch() throws {
+        var egg = try todo(title: "卵")
+        let filter = TodoFilter(keyword: "牛乳")
+        XCTAssertTrue(isOutside(filter, egg, keeping: [egg.id]))
+
+        egg.title = "牛乳"
+
+        XCTAssertFalse(isOutside(filter, egg, keeping: [egg.id]))
+    }
+
+    // MARK: - アーカイブの完全削除の対象（フィルタ対象外を含まない）
+
+    func testPermanentDeleteTargetsExcludeKeptNonMatchingTodos() throws {
+        let milk = try todo(title: "牛乳", completed: true)
+        let kept = try todo(title: "卵", completed: true)
+        let store = try makeStore([milk, kept])
+        let filter = TodoFilter(keyword: "牛乳")
+
+        // 一覧にはフィルタ対象外の行も出るが、完全削除の対象は条件に合うものだけ
+        XCTAssertEqual(Set(store.archivedTodos(filter: filter, keeping: [kept.id]).map(\.id)), [milk.id, kept.id])
+        let targets = store.archivedTodos(filter: filter).map(\.id)
+        store.permanentlyDelete(ids: targets)
+
+        XCTAssertEqual(targets, [milk.id])
+        XCTAssertEqual(store.todos.map(\.id), [kept.id])
+    }
+
+    func testPermanentDeleteTargetsIncludeAllMatchingWhenKeptTodoExists() throws {
+        let milk1 = try todo(title: "牛乳1", completed: true)
+        let milk2 = try todo(title: "牛乳2", completed: true)
+        let kept = try todo(title: "卵", completed: true)
+        let store = try makeStore([milk1, kept, milk2])
+
+        let targets = store.archivedTodos(filter: TodoFilter(keyword: "牛乳")).map(\.id)
+
+        XCTAssertEqual(Set(targets), [milk1.id, milk2.id])
+    }
+
     // MARK: - ヘルパー
+
+    private func isOutside(_ filter: TodoFilter, _ todo: Todo, keeping: Set<Todo.ID>) -> Bool {
+        filter.isOutsideFilter(todo, keeping: keeping, now: now, calendar: calendar)
+    }
 
     private func matches(_ filter: TodoFilter, _ todo: Todo) -> Bool {
         filter.matches(todo, now: now, calendar: calendar)

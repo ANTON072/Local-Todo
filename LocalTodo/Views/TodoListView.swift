@@ -19,6 +19,8 @@ struct TodoListView: View {
     let now: Date
 
     @State private var inputText = ""
+    /// フィルタ中に追加して、条件に合わなくても一覧に残している Todo（選択には入れない）。
+    @State private var kept = KeptTodos()
     @FocusState private var isInputFocused: Bool
     @FocusState private var isListFocused: Bool
     @FocusState private var isSearchFocused: Bool
@@ -42,7 +44,7 @@ struct TodoListView: View {
             }
             List(selection: $selection) {
                 if showsHeadings {
-                    ForEach(store.inboxSections(now: now, filter: filter)) { section in
+                    ForEach(store.inboxSections(now: now, filter: filter, keeping: keptIDs)) { section in
                         Section {
                             if !collapsedHeadings.contains(section.heading) {
                                 ForEach(section.todos) { todo in row(todo) }
@@ -116,14 +118,23 @@ struct TodoListView: View {
         }
         .onChange(of: kind) {
             selection = []
+            kept.listChanged()
+        }
+        // 選択を動かしたら、選択に入っていない追加分は、フィルタ対象外の表示を終える
+        .onChange(of: selection) {
+            kept.selectionChanged(to: selection)
         }
         // 確定でこの一覧から消えた行を選んでいたら、選択を外す
         .onChange(of: shownTodos.map(\.id)) { _, ids in
             let remaining = selection.intersection(ids)
             if remaining != selection { selection = remaining }
         }
-        // 条件を変えて、畳んだ見出しの中に入った行は、見えないので選択から外す
+        // 条件を変えたら、条件に合わなくなった行は、選択からも外して一覧から消す（フィルタ対象外は残さない）。
+        // 畳んだ見出しの中に入った行は、見えないので選択から外す
         .onChange(of: filter) {
+            let matching = Set(kind.todos(in: store, order: sortOrder, filter: filter, now: now).map(\.id))
+            let remaining = kept.filterChanged(selection: selection, matchingIDs: matching)
+            if remaining != selection { selection = remaining }
             retainVisibleSelection()
         }
         // 日付が変わって、畳んだ見出しに入った行は、見えないので選択から外す
@@ -161,23 +172,30 @@ struct TodoListView: View {
         .onChange(of: inputText) { updateRouter() }
     }
 
-    /// 今の一覧に、フィルタを通して並べた Todo。
-    private var shownTodos: [Todo] {
-        kind.todos(in: store, order: sortOrder, filter: filter, now: now)
+    /// 条件に合わなくても一覧に残す Todo の ID。今の選択と、フィルタ中に追加した Todo。
+    private var keptIDs: Set<Todo.ID> {
+        kept.ids(selection: selection)
     }
 
-    /// アーカイブの上に置く、完全削除するボタン。キーワードで絞っているときは、表示中の件だけを消す。
+    /// 今の一覧に、フィルタを通して並べた Todo（フィルタ対象外の行を含む）。
+    private var shownTodos: [Todo] {
+        kind.todos(in: store, order: sortOrder, filter: filter, keeping: keptIDs, now: now)
+    }
+
+    /// アーカイブの上に置く、完全削除するボタン。キーワードで絞っているときは、条件に合う件だけを消す。
+    /// フィルタ対象外の行は、元に戻せない完全削除に巻き込まないよう、数えず、消さない。
     /// 0件のときは押せなくする（場所を動かさないため）。
     private var emptyArchiveBar: some View {
-        HStack {
+        let matching = store.archivedTodos(filter: filter, now: now)
+        return HStack {
             Spacer()
             Button(
-                filter.hasKeyword ? "表示中の \(shownTodos.count) 件を完全に削除" : "アーカイブを空にする",
+                filter.hasKeyword ? "条件に合う \(matching.count) 件を完全に削除" : "アーカイブを空にする",
                 role: .destructive
             ) {
-                pendingPermanentDeletion = Set(shownTodos.map(\.id))
+                pendingPermanentDeletion = Set(matching.map(\.id))
             }
-            .disabled(shownTodos.isEmpty)
+            .disabled(matching.isEmpty)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
@@ -189,7 +207,8 @@ struct TodoListView: View {
     /// 一覧に見えている行（畳んだ見出しの中の行を含まない）。
     private var visibleIDs: [Todo.ID] {
         kind.visibleTodoIDs(
-            in: store, order: sortOrder, collapsedHeadings: collapsedHeadings, now: now, filter: filter)
+            in: store, order: sortOrder, collapsedHeadings: collapsedHeadings, now: now, filter: filter,
+            keeping: keptIDs)
     }
 
     /// 見えなくなった行を選択から外す。
@@ -209,6 +228,7 @@ struct TodoListView: View {
         let emphasis = dueEmphasis(of: todo, isChecked: isChecked)
         return TodoRowView(
             todo: todo, isChecked: isChecked, dueEmphasis: emphasis, now: now,
+            isOutsideFilter: filter.isOutsideFilter(todo, keeping: keptIDs, now: now, calendar: store.calendar),
             onToggle: { store.toggleCompletion(id: todo.id) }
         )
         .padding(.horizontal, 6)
@@ -307,7 +327,7 @@ struct TodoListView: View {
     private var headingSnapshot: HeadingSnapshot {
         guard showsHeadings else { return HeadingSnapshot(isInbox: false, headings: [:], filter: filter, today: today) }
         var headings: [Todo.ID: DueHeading] = [:]
-        for section in store.inboxSections(now: now, filter: filter) {
+        for section in store.inboxSections(now: now, filter: filter, keeping: keptIDs) {
             for todo in section.todos { headings[todo.id] = section.heading }
         }
         return HeadingSnapshot(isInbox: true, headings: headings, filter: filter, today: today)
@@ -377,7 +397,9 @@ struct TodoListView: View {
                 // Enter だけでは追加しない（日本語入力の変換確定で誤って登録しないため）
                 .onKeyPress(.return, phases: .down) { press in
                     guard press.modifiers.contains(.command), !isComposingText else { return .ignored }
-                    inputText = NewTodoInput.submit(inputText, to: store)
+                    let result = NewTodoInput.submitAdding(inputText, to: store)
+                    inputText = result.text
+                    if let added = result.added { kept.add(added) }
                     return .handled
                 }
         }
