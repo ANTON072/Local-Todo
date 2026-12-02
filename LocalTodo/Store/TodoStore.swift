@@ -419,6 +419,79 @@ final class TodoStore {
         recordUndo(Self.removeTagActionName, [.edit(before: before, after: todos[index])])
     }
 
+    // MARK: - タグの名前の変更・統合・削除（サイドバーのタグ一覧）
+
+    static let renameTagActionName = "タグの名前の変更"
+    static let mergeTagActionName = "タグの統合"
+    static let deleteTagActionName = "タグの削除"
+
+    /// そのタグと同じ（`TagParser.isSameTag`）タグを持つ Todo の件数。アーカイブの件数も返す。
+    /// 1件の Todo が `Work` と `work` の両方を持っていても1件と数える。
+    func tagUsage(_ name: String) -> TagUsage {
+        let owners = todos.filter { todo in todo.tags.contains { TagParser.isSameTag($0, name) } }
+        return TagUsage(total: owners.count, archived: owners.filter(\.isArchived).count)
+    }
+
+    /// `old` を `new` に変えると統合になるとき、統合先（もとからあるタグの書き方）。統合にならなければ nil。
+    /// 統合になるのは、`new` が `old` とは別の（`isSameTag` でない）、すでにあるタグと同じときだけ。
+    /// 大文字小文字だけが違う変更（`Work` を `WORK`）は、統合ではなく書き方をそろえる操作。
+    func mergeTarget(renaming old: String, to new: String) -> String? {
+        guard !TagParser.isSameTag(old, new) else { return nil }
+        return todos.lazy.flatMap(\.tags).first { TagParser.isSameTag($0, new) }
+    }
+
+    /// タグの名前を変える。アーカイブを含むすべての Todo の、`old` と同じタグが対象。
+    ///
+    /// - `new` が `old` と大文字小文字だけが違うときは、全 Todo の書き方を `new` にそろえる。
+    /// - `new` が別のタグと同じときは、そのタグに統合する。書き方は、もとからあったタグのものにする。
+    /// - 1つの Todo が両方のタグを持っていたら1つにし、位置は先にあった側にする。ほかのタグの並びは変えない。
+    ///
+    /// 1回の操作を1件として取り消しの履歴に載せる。`new` の検査は呼ぶ側（`TagNameInput`）が済ませている前提。
+    /// - Returns: 変えたあとのタグの書き方（フィルタを合わせるために使う）。対象がなければ nil（何もしない）。
+    @discardableResult
+    func renameTag(from old: String, to new: String) -> String? {
+        guard todos.contains(where: { $0.tags.contains { TagParser.isSameTag($0, old) } }) else { return nil }
+        let merged = mergeTarget(renaming: old, to: new)
+        let final = merged ?? new
+        var mutations: [Mutation] = []
+        for index in todos.indices {
+            let before = todos[index]
+            guard before.tags.contains(where: { TagParser.isSameTag($0, old) }) else { continue }
+            var tags: [String] = []
+            var placed = false
+            for tag in before.tags {
+                if TagParser.isSameTag(tag, old) || TagParser.isSameTag(tag, final) {
+                    if !placed { tags.append(final) }
+                    placed = true
+                } else {
+                    tags.append(tag)
+                }
+            }
+            guard tags != before.tags else { continue }
+            todos[index].tags = tags
+            mutations.append(.edit(before: before, after: todos[index]))
+        }
+        guard !mutations.isEmpty else { return final }
+        save()
+        recordUndo(merged == nil ? Self.renameTagActionName : Self.mergeTagActionName, mutations)
+        return final
+    }
+
+    /// タグを、アーカイブを含むすべての Todo から外す。Todo は消さない。持つ Todo がなければ何もしない。
+    /// 1回の操作を1件として取り消しの履歴に載せる。
+    func deleteTag(_ name: String) {
+        var mutations: [Mutation] = []
+        for index in todos.indices {
+            let before = todos[index]
+            guard before.tags.contains(where: { TagParser.isSameTag($0, name) }) else { continue }
+            todos[index].tags.removeAll { TagParser.isSameTag($0, name) }
+            mutations.append(.edit(before: before, after: todos[index]))
+        }
+        guard !mutations.isEmpty else { return }
+        save()
+        recordUndo(Self.deleteTagActionName, mutations)
+    }
+
     /// 最後のタグを外す（タグ欄が空のときのバックスペース）。タグがなければ何もしない。
     func removeLastTag(id: Todo.ID) {
         guard let last = todos.first(where: { $0.id == id })?.tags.last else { return }
@@ -775,6 +848,12 @@ final class TodoStore {
 }
 
 /// サイドバーのタグ一覧の1行。
+/// タグを持つ Todo の件数（`TodoStore.tagUsage`）。
+struct TagUsage: Equatable {
+    let total: Int
+    let archived: Int
+}
+
 struct TagCount: Equatable, Identifiable {
     let name: String
     let count: Int

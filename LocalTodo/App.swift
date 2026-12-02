@@ -234,6 +234,16 @@ private struct ContentView: View {
         }
     }
 
+    /// Inbox とアーカイブの両方のフィルタを書き換える（タグの名前の変更・削除で、選んでいるタグを合わせる）。
+    private func updateStoredFilters(_ change: (inout TodoFilter) -> Void) {
+        var inbox = TodoFilter(storedValue: storedInboxFilter)
+        change(&inbox)
+        storedInboxFilter = inbox.storedValue
+        var archive = Self.archiveFilter(from: TodoFilter(storedValue: storedArchiveFilter))
+        change(&archive)
+        storedArchiveFilter = archive.storedValue
+    }
+
     private static func archiveFilter(from filter: TodoFilter) -> TodoFilter {
         TodoFilter(keyword: filter.keyword, tags: filter.tags)
     }
@@ -263,6 +273,17 @@ private struct ContentView: View {
                     var updated = filter.wrappedValue
                     updated.toggleTag(name)
                     filter.wrappedValue = updated
+                },
+                impact: { store.tagUsage($0) },
+                mergeTarget: { store.mergeTarget(renaming: $0, to: $1) },
+                onRenameTag: { old, new in
+                    // フィルタは Inbox とアーカイブの両方で、変えたあとの書き方に合わせる（取り消しでは戻さない）
+                    guard let final = store.renameTag(from: old, to: new) else { return }
+                    updateStoredFilters { $0.renameTag(old, to: final) }
+                },
+                onDeleteTag: { name in
+                    store.deleteTag(name)
+                    updateStoredFilters { $0.removeTag(name) }
                 })
         } detail: {
             TodoListView(

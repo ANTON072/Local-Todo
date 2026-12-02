@@ -100,6 +100,21 @@ struct TodoFilter: Equatable {
         tags.removeAll { TagParser.isSameTag($0, name) }
     }
 
+    /// 選んでいるタグの名前を、変えたあとの名前に置き換える。選んだ位置は変えない。
+    /// 統合で、すでに選んでいる別のタグと同じ名前になるときは、1つにする。選んでいなければ何もしない。
+    mutating func renameTag(_ old: String, to new: String) {
+        guard isTagSelected(old) else { return }
+        var renamed: [String] = []
+        for tag in tags {
+            if TagParser.isSameTag(tag, old) || TagParser.isSameTag(tag, new) {
+                if !renamed.contains(where: { TagParser.isSameTag($0, new) }) { renamed.append(new) }
+            } else {
+                renamed.append(tag)
+            }
+        }
+        tags = renamed
+    }
+
     func matches(_ todo: Todo, now: Date, calendar: Calendar) -> Bool {
         matchesDueRange(todo, now: now, calendar: calendar) && matchesKeyword(todo) && matchesTags(todo)
     }
