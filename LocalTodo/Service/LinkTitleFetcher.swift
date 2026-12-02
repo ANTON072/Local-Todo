@@ -61,7 +61,7 @@ enum LinkTitleFetcher {
     ///   （タイトルのリンクは1件に1つまで。残しておけば、あとから追加リンクに写せる）。
     static func extract(from text: String) -> ExtractedLink {
         let source = text as NSString
-        guard let match = webLinks(in: text).first else { return ExtractedLink(url: nil, title: text) }
+        guard let match = webLinkRanges(in: text).first else { return ExtractedLink(url: nil, title: text) }
 
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if (source.substring(with: match.range)) == trimmed {
@@ -80,7 +80,7 @@ enum LinkTitleFetcher {
     /// それ以外（スキームなし・`ftp`・文字が混ざる）は nil。
     static func parseLinkField(_ text: String) -> URL? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let match = webLinks(in: trimmed).first,
+        guard let match = webLinkRanges(in: trimmed).first,
             (trimmed as NSString).substring(with: match.range) == trimmed
         else { return nil }
         return match.url
@@ -96,8 +96,9 @@ enum LinkTitleFetcher {
     /// URL とみなすのは、書かれた文字が `http://` か `https://` で始まるものだけ。
     /// `NSDataDetector` は `example.com` のようなドメインだけの文字、メール、`ftp`・`file`・`tel` も
     /// 検出するが、`main.rs` のようなファイル名らしい文字列をリンクにしたり、`file:` を開いたりしないため、
-    /// スキームを書いたものに限る。
-    private static func webLinks(in text: String) -> [(range: NSRange, url: URL)] {
+    /// スキームを書いたものに限る。範囲（`NSRange`）は、渡した文字列全体での UTF-16 のオフセット。
+    /// タイトルの抜き出し・リンク欄の判定・ディスクリプションの装飾が、同じ規則を使う。
+    static func webLinkRanges(in text: String) -> [(range: NSRange, url: URL)] {
         guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else {
             return []
         }
