@@ -365,8 +365,13 @@ final class TaggedNSTextView: NSTextView {
         let command = event.modifierFlags.contains(.command)
         switch event.keyCode {
         case 36, 76:  // Return, Enter
-            if coordinator.pickSelected() { return }
-            if command { coordinator.parent.onCommit() }
+            // ⌘Enter は、候補を選んでいても確定を優先する。候補を入れるのは、⌘ なしの Enter だけ
+            if command {
+                coordinator.closePopup()
+                coordinator.parent.onCommit()
+            } else {
+                _ = coordinator.pickSelected()
+            }
         // Enter だけでは何もしない（改行も入れない）
         case 48:  // Tab
             if coordinator.pickSelected() { return }
