@@ -182,6 +182,7 @@ private struct ContentView: View {
         self.store = store
         self.undoRouter = undoRouter
         _dayTracker = State(initialValue: DayTracker(calendar: store.calendar))
+        _showsLoadAlert = State(initialValue: store.loadAlert != nil)
     }
 
     /// 選んでいた画面と Inbox の並び順。文字列で保存し、読めない値は既定値（Inbox・期限日順）にする。
@@ -197,6 +198,8 @@ private struct ContentView: View {
     /// 増えるたびにキーワード欄へ移る（⌘F）。
     @State private var searchRequest = 0
     @AppStorage(DetailPane.storageKey) private var showsDetailPane = true
+    /// 起動時の読み込みの結果のアラート。起動時に1回だけ出す。
+    @State private var showsLoadAlert: Bool
 
     private var selectedTitleLink: URL? {
         TodoSelection(selection).openableTitleURL(in: store)
@@ -252,6 +255,13 @@ private struct ContentView: View {
         Binding(
             get: { TodoListKind(storedValue: storedListKind) },
             set: { storedListKind = $0.storedValue }
+        )
+    }
+
+    private var saveFailureShown: Binding<Bool> {
+        Binding(
+            get: { store.saveFailureMessage != nil },
+            set: { if !$0 { store.dismissSaveFailureAlert() } }
         )
     }
 
@@ -327,6 +337,23 @@ private struct ContentView: View {
                 }
                 .help("詳細ペインを表示／隠す（⌥⌘I）")
             }
+        }
+        .alert(
+            store.loadAlert?.title ?? "", isPresented: $showsLoadAlert, presenting: store.loadAlert
+        ) { _ in
+            Button("フォルダを Finder で表示") {
+                NSWorkspace.shared.activateFileViewerSelecting([store.storageDirectory])
+            }
+            Button("OK") {}
+        } message: { alert in
+            Text(alert.message(path: store.storageDirectory.path))
+        }
+        .alert("保存できませんでした", isPresented: saveFailureShown) {
+            Button("OK") {}
+        } message: {
+            Text(
+                "変更をファイルに書き込めませんでした。このままアプリを終了すると、直近の変更が失われるおそれがあります。\n"
+                    + (store.saveFailureMessage ?? ""))
         }
         .focusedSceneValue(\.selectedTitleLink, selectedTitleLink)
         .focusedSceneValue(\.listCommands, listCommands)

@@ -69,8 +69,8 @@ final class TodoStoreTests: XCTestCase {
         XCTAssertEqual(store.inboxTodos.map(\.title), ["読み込んだ分"])
     }
 
-    func testNoSaveErrorAtStart() {
-        XCTAssertNil(makeStore().lastSaveError)
+    func testNoSaveFailureAlertAtStart() {
+        XCTAssertNil(makeStore().saveFailureMessage)
     }
 
     // MARK: - 追加
@@ -625,7 +625,7 @@ final class TodoStoreTests: XCTestCase {
 
     // MARK: - 保存の失敗
 
-    func testSaveErrorIsKeptAsState() throws {
+    func testSaveFailureMessageIsKeptAsState() throws {
         // フォルダのはずの場所にファイルを置き、書き込めないようにする
         let notADirectory = directory.appendingPathComponent("not-a-directory")
         try Data().write(to: notADirectory)
@@ -639,10 +639,10 @@ final class TodoStoreTests: XCTestCase {
 
         // 失敗はメインスレッドへ非同期に知らされるので、少し回して待つ
         let deadline = Date.now + 2
-        while store.lastSaveError == nil && Date.now < deadline {
+        while store.saveFailureMessage == nil && Date.now < deadline {
             RunLoop.main.run(until: .now + 0.01)
         }
-        XCTAssertNotNil(store.lastSaveError)
+        XCTAssertNotNil(store.saveFailureMessage)
     }
 
     // MARK: - 期限日順の並びと見出し
