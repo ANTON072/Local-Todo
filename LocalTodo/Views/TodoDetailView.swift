@@ -169,9 +169,7 @@ private struct TodoForm: View {
     }
 
     private var descriptionField: some View {
-        TextEditor(text: descriptionBinding)
-            .font(.body)
-            .scrollContentBackground(.hidden)
+        DescriptionTextView(text: todo.descriptionText, onChange: updateDescription)
             .padding(4)
             .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
             .overlay {
@@ -190,16 +188,11 @@ private struct TodoForm: View {
     }
 
     /// 1文字打つたびに store へ入れる。手は加えない。ファイルへの書き込みは store が待ってまとめる。
-    private var descriptionBinding: Binding<String> {
-        Binding(
-            get: { todo.descriptionText },
-            set: { newValue in
-                var updated = todo
-                updated.descriptionText = newValue
-                // 打鍵は入力欄の標準の取り消しに任せ、取り消しの履歴には載せない
-                store.update(updated, registersUndo: false)
-            }
-        )
+    private func updateDescription(_ newValue: String) {
+        var updated = todo
+        updated.descriptionText = newValue
+        // 打鍵は入力欄の標準の取り消しに任せ、取り消しの履歴には載せない
+        store.update(updated, registersUndo: false)
     }
 
     /// タイトル欄に打った（未確定の）文字があるか。
