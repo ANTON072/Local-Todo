@@ -61,6 +61,11 @@ struct LocalTodoApp: App {
                 .keyboardShortcut("o", modifiers: .command)
                 .disabled(selectedTitleLink == nil)
             }
+            CommandGroup(after: .textEditing) {
+                Button("検索") { listCommands?.focusSearch() }
+                    .keyboardShortcut("f", modifiers: .command)
+                    .disabled(listCommands == nil)
+            }
             CommandGroup(after: .sidebar) {
                 Button("Inbox") { listCommands?.show(.inbox) }
                     .keyboardShortcut("1", modifiers: .command)
@@ -140,6 +145,7 @@ extension FocusedValues {
 struct ListCommands {
     let newTodo: () -> Void
     let show: (TodoListKind) -> Void
+    let focusSearch: () -> Void
 }
 
 private struct ListCommandsKey: FocusedValueKey {
@@ -163,6 +169,9 @@ enum ViewState {
     static let listKindKey = "listKind"
     /// Inbox の並び順（`InboxSortOrder.storedValue`）を `@AppStorage` で保つキー。
     static let sortOrderKey = "inboxSortOrder"
+    /// Inbox とアーカイブのフィルタ（`TodoFilter.storedValue`）を `@AppStorage` で保つキー。別々に持つ。
+    static let inboxFilterKey = "inboxFilter"
+    static let archiveFilterKey = "archiveFilter"
 }
 
 private struct ContentView: View {
@@ -171,9 +180,13 @@ private struct ContentView: View {
     /// 選んでいた画面と Inbox の並び順。文字列で保存し、読めない値は既定値（Inbox・期限日順）にする。
     @AppStorage(ViewState.listKindKey) private var storedListKind = ""
     @AppStorage(ViewState.sortOrderKey) private var storedSortOrder = ""
+    @AppStorage(ViewState.inboxFilterKey) private var storedInboxFilter = ""
+    @AppStorage(ViewState.archiveFilterKey) private var storedArchiveFilter = ""
     @State private var selection: Set<Todo.ID> = []
     /// 増えるたびに新規入力欄へ移る（⌘N）。
     @State private var newTodoRequest = 0
+    /// 増えるたびに検索欄へ移る（⌘F）。
+    @State private var searchRequest = 0
     @AppStorage(DetailPane.storageKey) private var showsDetailPane = true
 
     private var selectedTitleLink: URL? {
@@ -194,7 +207,22 @@ private struct ContentView: View {
                 state.switchTo(kind)
                 listKind.wrappedValue = state.kind
                 selection = state.selection.ids
-            })
+            },
+            focusSearch: { searchRequest += 1 })
+    }
+
+    /// 今の一覧のフィルタ。アーカイブには期限の範囲がないので、キーワードだけを持つ。
+    private var filter: Binding<TodoFilter> {
+        switch listKind.wrappedValue {
+        case .inbox:
+            Binding(
+                get: { TodoFilter(storedValue: storedInboxFilter) },
+                set: { storedInboxFilter = $0.storedValue })
+        case .archive:
+            Binding(
+                get: { TodoFilter(keyword: TodoFilter(storedValue: storedArchiveFilter).keyword) },
+                set: { storedArchiveFilter = TodoFilter(keyword: $0.keyword).storedValue })
+        }
     }
 
     private var listKind: Binding<TodoListKind> {
@@ -219,7 +247,7 @@ private struct ContentView: View {
             TodoListView(
                 store: store, undoRouter: undoRouter, kind: listKind.wrappedValue,
                 sortOrder: sortOrder.wrappedValue, selection: $selection,
-                focusNewTodoRequest: newTodoRequest
+                focusNewTodoRequest: newTodoRequest, filter: filter, focusSearchRequest: searchRequest
             )
             .inspector(isPresented: $showsDetailPane) {
                 Group {

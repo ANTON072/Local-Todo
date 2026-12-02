@@ -11,10 +11,15 @@ struct TodoListView: View {
     @Binding var selection: Set<Todo.ID>
     /// 増えるたびに、新規入力欄へフォーカスを移す（⌘N）。
     let focusNewTodoRequest: Int
+    /// 今の一覧のフィルタ。Inbox とアーカイブで別々の値を、呼んだ側が渡す。
+    @Binding var filter: TodoFilter
+    /// 増えるたびに、検索欄へフォーカスを移す（⌘F）。
+    let focusSearchRequest: Int
 
     @State private var inputText = ""
     @FocusState private var isInputFocused: Bool
     @FocusState private var isListFocused: Bool
+    @FocusState private var isSearchFocused: Bool
     /// 完全削除の確認を出している Todo。nil なら確認は出していない（確認のあいだも選択は変えない）。
     @State private var pendingPermanentDeletion: Set<Todo.ID>?
     /// 畳んでいる見出し。`DueHeading` の文字列をカンマでつないで保存し、次の起動でも保つ。
@@ -24,13 +29,18 @@ struct TodoListView: View {
         VStack(spacing: 0) {
             if kind.showsNewTodoField {
                 newTodoField
-                    .padding(12)
-            } else {
+                    .padding(.horizontal, 12)
+                    .padding(.top, 12)
+            }
+            FilterBar(
+                filter: $filter, showsDueRanges: kind == .inbox, isSearchFocused: $isSearchFocused,
+                onExitSearch: { isListFocused = true })
+            if !kind.showsNewTodoField {
                 emptyArchiveBar
             }
             List(selection: $selection) {
                 if showsHeadings {
-                    ForEach(store.inboxSections(now: .now)) { section in
+                    ForEach(store.inboxSections(now: .now, filter: filter)) { section in
                         Section {
                             if !collapsedHeadings.contains(section.heading) {
                                 ForEach(section.todos) { todo in row(todo) }
@@ -40,7 +50,13 @@ struct TodoListView: View {
                         }
                     }
                 } else {
-                    ForEach(kind.todos(in: store, order: sortOrder)) { todo in row(todo) }
+                    ForEach(shownTodos) { todo in row(todo) }
+                }
+            }
+            .overlay {
+                if !filter.isEmpty, shownTodos.isEmpty {
+                    Text("条件に合う Todo はありません")
+                        .foregroundStyle(.secondary)
                 }
             }
             .listStyle(.inset)
@@ -100,9 +116,17 @@ struct TodoListView: View {
             selection = []
         }
         // 確定でこの一覧から消えた行を選んでいたら、選択を外す
-        .onChange(of: kind.todos(in: store, order: sortOrder).map(\.id)) { _, ids in
+        .onChange(of: shownTodos.map(\.id)) { _, ids in
             let remaining = selection.intersection(ids)
             if remaining != selection { selection = remaining }
+        }
+        // 条件を変えて、畳んだ見出しの中に入った行は、見えないので選択から外す
+        .onChange(of: filter) {
+            retainVisibleSelection()
+        }
+        // ⌘F：検索欄へ
+        .onChange(of: focusSearchRequest) {
+            DispatchQueue.main.async { isSearchFocused = true }
         }
         // ⌘N：新規入力欄へ。Inbox への切り替えは呼んだ側がしているので、欄が出てからフォーカスを移す
         .onChange(of: focusNewTodoRequest) {
@@ -111,7 +135,7 @@ struct TodoListView: View {
         // 操作の結果で Todo が畳んだ見出しに入った（追加・期限日の変更・取り消し・やり直しなど）ときは、
         // その見出しを開いて、行が隠れないようにする。畳むのはユーザー自身の操作のときだけ。
         .onChange(of: headingSnapshot) { old, new in
-            guard old.isInbox, new.isInbox else { return }
+            guard old.isInbox, new.isInbox, old.filter == new.filter else { return }
             var opened = collapsedHeadings
             for (id, heading) in new.headings where old.headings[id] != heading {
                 opened.remove(heading)
@@ -131,14 +155,23 @@ struct TodoListView: View {
         .onChange(of: inputText) { updateRouter() }
     }
 
-    /// アーカイブの上に置く、全件を完全削除するボタン。0件のときは押せなくする（場所を動かさないため）。
+    /// 今の一覧に、フィルタを通して並べた Todo。
+    private var shownTodos: [Todo] {
+        kind.todos(in: store, order: sortOrder, filter: filter)
+    }
+
+    /// アーカイブの上に置く、完全削除するボタン。キーワードで絞っているときは、表示中の件だけを消す。
+    /// 0件のときは押せなくする（場所を動かさないため）。
     private var emptyArchiveBar: some View {
         HStack {
             Spacer()
-            Button("アーカイブを空にする", role: .destructive) {
-                pendingPermanentDeletion = Set(store.archivedTodos.map(\.id))
+            Button(
+                filter.hasKeyword ? "表示中の \(shownTodos.count) 件を完全に削除" : "アーカイブを空にする",
+                role: .destructive
+            ) {
+                pendingPermanentDeletion = Set(shownTodos.map(\.id))
             }
-            .disabled(store.archivedTodos.isEmpty)
+            .disabled(shownTodos.isEmpty)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
@@ -149,7 +182,8 @@ struct TodoListView: View {
 
     /// 一覧に見えている行（畳んだ見出しの中の行を含まない）。
     private var visibleIDs: [Todo.ID] {
-        kind.visibleTodoIDs(in: store, order: sortOrder, collapsedHeadings: collapsedHeadings, now: .now)
+        kind.visibleTodoIDs(
+            in: store, order: sortOrder, collapsedHeadings: collapsedHeadings, now: .now, filter: filter)
     }
 
     /// 見えなくなった行を選択から外す。
@@ -254,15 +288,17 @@ struct TodoListView: View {
     private struct HeadingSnapshot: Equatable {
         let isInbox: Bool
         let headings: [Todo.ID: DueHeading]
+        /// フィルタを変えて現れた行は、見出しが変わったのではないので、畳んだ見出しを開かない。
+        let filter: TodoFilter
     }
 
     private var headingSnapshot: HeadingSnapshot {
-        guard showsHeadings else { return HeadingSnapshot(isInbox: false, headings: [:]) }
+        guard showsHeadings else { return HeadingSnapshot(isInbox: false, headings: [:], filter: filter) }
         var headings: [Todo.ID: DueHeading] = [:]
-        for section in store.inboxSections(now: .now) {
+        for section in store.inboxSections(now: .now, filter: filter) {
             for todo in section.todos { headings[todo.id] = section.heading }
         }
-        return HeadingSnapshot(isInbox: true, headings: headings)
+        return HeadingSnapshot(isInbox: true, headings: headings, filter: filter)
     }
 
     /// 行を1件ずつ浮かせるカード。上下にすき間を空けて、隣の行と区切る。
