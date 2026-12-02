@@ -17,10 +17,13 @@ struct DueSection: Identifiable, Equatable {
 final class TodoStore {
     /// 持っている順は、加わった順。一覧の並べ替えで、日時が同じときの順に使う。
     private(set) var todos: [Todo]
-    /// 起動時にどこから読んだか。画面への出し方は #44。
+    /// 起動時にどこから読んだか。
     let loadSource: Persistence.LoadSource
-    /// 最後の保存の失敗。画面への出し方は #44。
-    private(set) var lastSaveError: Error?
+    /// 起動時に知らせる読み込みの結果。知らせなくてよいとき（`file`・`noFile`）は nil。
+    var loadAlert: LoadAlert? { LoadAlert(loadSource: loadSource) }
+    /// 保存の失敗を知らせるアラートに出す、システムのエラーの説明。アラートを出さないときは nil。
+    /// OK で閉じたら `dismissSaveFailureAlert` で nil に戻す。
+    private(set) var saveFailureMessage: String?
     /// 保留中の Todo。値は、完了のチェックを入れた（アーカイブでは外した）時刻。
     /// 確定するまで `completedAt` と一覧は変えず、見た目だけを切り替える。
     private(set) var pendingToggles: [Todo.ID: Date] = [:]
@@ -54,6 +57,8 @@ final class TodoStore {
     }()
 
     @ObservationIgnored private let persistence: Persistence
+    /// 保存の失敗を、続く間は1回だけ知らせるための記録。
+    @ObservationIgnored private var saveAlertTracker = SaveAlertTracker()
     @ObservationIgnored private let now: () -> Date
     /// 期限日の「今日」を決めるカレンダー（タイムゾーン）。テストで差し替える。
     @ObservationIgnored let calendar: Calendar
@@ -84,7 +89,11 @@ final class TodoStore {
         todos = result.todos
         loadSource = result.source
         persistence.onSaveError = { [weak self] error in
-            self?.lastSaveError = error
+            guard let self, saveAlertTracker.saveFailed() else { return }
+            saveFailureMessage = error.localizedDescription
+        }
+        persistence.onSaveSuccess = { [weak self] in
+            self?.saveAlertTracker.saveSucceeded()
         }
     }
 
@@ -845,6 +854,14 @@ final class TodoStore {
     private func save() {
         persistence.scheduleSave(todos)
     }
+
+    /// 保存の失敗のアラートを閉じる。
+    func dismissSaveFailureAlert() {
+        saveFailureMessage = nil
+    }
+
+    /// todos.json を置くフォルダ。
+    var storageDirectory: URL { persistence.directory }
 }
 
 /// サイドバーのタグ一覧の1行。

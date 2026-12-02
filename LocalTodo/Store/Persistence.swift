@@ -29,7 +29,8 @@ final class Persistence {
     let fileURL: URL
     let backupURL: URL
 
-    private let directory: URL
+    /// todos.json を置くフォルダ。
+    let directory: URL
     private let saveDelay: TimeInterval
     private let queue = DispatchQueue(label: "LocalTodo.Persistence")
     private let logger = Logger(subsystem: "LocalTodo", category: "Persistence")
@@ -37,6 +38,8 @@ final class Persistence {
     /// 保存に失敗したときに、メインスレッドで呼ばれる。メインスレッドからだけ触る。
     /// あとから差し替えられるのは、作った Persistence を受け取る側（TodoStore）が失敗を受け取るため。
     var onSaveError: (Error) -> Void
+    /// 保存に成功したときに、メインスレッドで呼ばれる。メインスレッドからだけ触る。
+    var onSaveSuccess: () -> Void
     /// メインスレッドからだけ触る。
     private var pendingSave: DispatchWorkItem?
     /// キューの中からだけ触る。
@@ -46,14 +49,17 @@ final class Persistence {
     ///   - directory: todos.json を置くフォルダ。なければ最初の保存で作る。
     ///   - saveDelay: `scheduleSave` から書き込みまでの待ち時間。
     ///   - onSaveError: 保存に失敗したときに、メインスレッドで呼ばれる。
+    ///   - onSaveSuccess: 保存に成功したときに、メインスレッドで呼ばれる。
     init(
         directory: URL,
         saveDelay: TimeInterval = Persistence.defaultSaveDelay,
-        onSaveError: @escaping (Error) -> Void = { _ in }
+        onSaveError: @escaping (Error) -> Void = { _ in },
+        onSaveSuccess: @escaping () -> Void = {}
     ) {
         self.directory = directory
         self.saveDelay = saveDelay
         self.onSaveError = onSaveError
+        self.onSaveSuccess = onSaveSuccess
         fileURL = directory.appendingPathComponent("todos.json")
         backupURL = directory.appendingPathComponent("todos.backup.json")
     }
@@ -144,6 +150,10 @@ final class Persistence {
                 hasBackedUpThisLaunch = true
             }
             try Self.encode(todos).write(to: fileURL, options: .atomic)
+            // onSaveSuccess はメインスレッドで読む（キューの中から読まない）
+            DispatchQueue.main.async { [weak self] in
+                self?.onSaveSuccess()
+            }
         } catch {
             logger.error("保存できない: \(error.localizedDescription, privacy: .public)")
             // onSaveError はメインスレッドで読む（キューの中から読まない）
