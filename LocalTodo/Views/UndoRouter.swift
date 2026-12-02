@@ -8,15 +8,18 @@ import SwiftUI
 @Observable
 final class UndoRouter {
     /// 文字を打てる欄（NSTextView）にフォーカスがあるか。
-    private(set) var isEditingText = false
+    var isEditingText = false
     /// フォーカスのある欄が、取り消し・やり直しできるか。
     private(set) var textCanUndo = false
     private(set) var textCanRedo = false
     /// 新規入力欄にフォーカスがあり、かつ空か。`TodoListView` が更新する。
     var isNewTodoFieldEmptyAndFocused = false
+    /// 詳細ペインのタグ欄にフォーカスがあり、かつ空か。`TagEditor` が更新する。
+    /// 空のあいだは、バックスペースで外したチップを ⌘Z で戻せるように `TodoStore` に渡す。
+    var isTagFieldEmptyAndFocused = false
 
     var routesToStore: Bool {
-        !isEditingText || isNewTodoFieldEmptyAndFocused
+        !isEditingText || isNewTodoFieldEmptyAndFocused || isTagFieldEmptyAndFocused
     }
 
     /// フォーカスの場所を読み直す。変わったときだけ書く（画面の更新を無駄に起こさないため）。

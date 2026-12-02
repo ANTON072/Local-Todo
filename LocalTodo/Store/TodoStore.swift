@@ -379,6 +379,52 @@ final class TodoStore {
         return true
     }
 
+    // MARK: - タグ欄
+
+    static let addTagsActionName = "タグの追加"
+    static let removeTagActionName = "タグの削除"
+
+    /// タグ欄に打たれた文字列から、タグを足す。1回の操作を1件として取り消しの履歴に載せる（語が複数でも1件）。
+    /// 読み取りは `TagParser.parseList`。すでに持つタグと同じ語や、入力の中の重複は足さない。
+    /// 書き方は、既存のタグ（全 Todo）にあればそれに、なければ入力で先に出たものにそろえる。
+    /// 足すものがなければ、保存も取り消しの履歴もしない。
+    /// - Returns: 入力欄に残す文字列（タグにできなかった語）。ID の Todo がなければ、入力そのまま。
+    @discardableResult
+    func commitTags(id: Todo.ID, text: String) -> String {
+        guard let index = todos.firstIndex(where: { $0.id == id }) else { return text }
+        let parsed = TagParser.parseList(text)
+        var known = todos.flatMap(\.tags)
+        var tags = todos[index].tags
+        for name in parsed.names {
+            let canonical = known.first { TagParser.isSameTag($0, name) } ?? name
+            known.append(canonical)
+            if !tags.contains(where: { TagParser.isSameTag($0, canonical) }) { tags.append(canonical) }
+        }
+        guard tags != todos[index].tags else { return parsed.rest }
+        let before = todos[index]
+        todos[index].tags = tags
+        save()
+        recordUndo(Self.addTagsActionName, [.edit(before: before, after: todos[index])])
+        return parsed.rest
+    }
+
+    /// タグを外す。持っていなければ何もしない。
+    func removeTag(id: Todo.ID, name: String) {
+        guard let index = todos.firstIndex(where: { $0.id == id }),
+            todos[index].tags.contains(where: { TagParser.isSameTag($0, name) })
+        else { return }
+        let before = todos[index]
+        todos[index].tags.removeAll { TagParser.isSameTag($0, name) }
+        save()
+        recordUndo(Self.removeTagActionName, [.edit(before: before, after: todos[index])])
+    }
+
+    /// 最後のタグを外す（タグ欄が空のときのバックスペース）。タグがなければ何もしない。
+    func removeLastTag(id: Todo.ID) {
+        guard let last = todos.first(where: { $0.id == id })?.tags.last else { return }
+        removeTag(id: id, name: last)
+    }
+
     /// 追加リンクを外す。見つからなければ何もしない。
     func removeLink(id todoID: Todo.ID, linkID: TodoLink.ID) {
         guard let index = todos.firstIndex(where: { $0.id == todoID }),

@@ -29,6 +29,8 @@ struct TaggedTextField: NSViewRepresentable {
     var onCommit: () -> Void = {}
     /// 候補が閉じているときの Esc。
     var onEscape: () -> Void = {}
+    /// 欄が空のときのバックスペース。引数はキーリピート（長押し）かどうか。
+    var onDeleteWhenEmpty: ((_ isKeyRepeat: Bool) -> Void)?
 
     func makeCoordinator() -> Coordinator {
         Coordinator(self)
@@ -386,6 +388,8 @@ final class TaggedNSTextView: NSTextView {
             } else {
                 coordinator.parent.onEscape()
             }
+        case 51 where string.isEmpty && coordinator.parent.onDeleteWhenEmpty != nil:  // Delete（バックスペース）
+            coordinator.parent.onDeleteWhenEmpty?(event.isARepeat)
         case 125 where !command:  // ↓
             if !coordinator.moveSelection(down: true) { super.keyDown(with: event) }
         case 126 where !command:  // ↑

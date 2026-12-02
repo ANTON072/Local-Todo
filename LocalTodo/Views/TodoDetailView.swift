@@ -7,11 +7,12 @@ import SwiftUI
 /// 確定した変更は元の Todo に入り、新しく選んだ Todo には入らない。
 struct TodoDetailView: View {
     let store: TodoStore
+    let undoRouter: UndoRouter
     let todoID: Todo.ID
 
     var body: some View {
         if let todo = store.todos.first(where: { $0.id == todoID }) {
-            TodoForm(store: store, todo: todo)
+            TodoForm(store: store, undoRouter: undoRouter, todo: todo)
         } else {
             DetailPlaceholder()
         }
@@ -29,6 +30,7 @@ struct DetailPlaceholder: View {
 
 private struct TodoForm: View {
     let store: TodoStore
+    let undoRouter: UndoRouter
     let todo: Todo
 
     @State private var titleDraft: String
@@ -40,8 +42,9 @@ private struct TodoForm: View {
     @State private var isTitleFocused = false
     @FocusState private var isLinkFocused: Bool
 
-    init(store: TodoStore, todo: Todo) {
+    init(store: TodoStore, undoRouter: UndoRouter, todo: Todo) {
         self.store = store
+        self.undoRouter = undoRouter
         self.todo = todo
         _titleDraft = State(initialValue: todo.title)
         _titleBase = State(initialValue: todo.title)
@@ -52,6 +55,7 @@ private struct TodoForm: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             field("タイトル") { titleField }
+            field("タグ") { TagEditor(store: store, undoRouter: undoRouter, todo: todo) }
             field("タイトルのリンク") { linkField }
             field("期限日") { DueDateField(store: store, todo: todo) }
             field("追加リンク") { ExtraLinksField(store: store, todo: todo) }

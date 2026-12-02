@@ -276,7 +276,7 @@ private struct ContentView: View {
                     // 詳細ペインは、選択が1件のときだけ出す（0件と複数件はプレースホルダー）
                     if let id = TodoSelection(selection).detailTodoID {
                         // 選択が変わるたびに作り直し、打ちかけのタイトルを元の Todo に確定させる
-                        TodoDetailView(store: store, todoID: id)
+                        TodoDetailView(store: store, undoRouter: undoRouter, todoID: id)
                             .id(id)
                     } else {
                         DetailPlaceholder()
