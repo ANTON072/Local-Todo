@@ -15,8 +15,8 @@ implement-issue が、Codex のレビュー（`make wait-codex`）のあとに�
 
 ## 0. コメントを読む
 
-- URL の `#discussion_r` の後ろの数字がコメントID。`pull/<番号>` が PR の番号。
-- 内容を読む：`make comment COMMENT=<コメントの URL>`
+- URL の `#discussion_r` の後ろの数字がコメントID。`pull/<番号>` が PR の番号。以降の `make` には、URL ではなくこの数字のコメントIDを渡す。URL の `#` を含むコマンドは、承認のダイアログが出てしまうため。
+- 内容を読む：`make comment COMMENT=<コメントID>`
 - 今のブランチが PR のブランチ（`gh pr view <番号> --json headRefName`）であることを確かめる。違えば、そのブランチに切り替えてよいかユーザーに聞く。
 - コミット前の変更が残っていないことを確かめる（`git status --short`）。残っていれば、どうするかユーザーに聞く。ほかの変更が混ざると、make re-review の差分に入ってしまうため。
 
@@ -26,7 +26,7 @@ implement-issue が、Codex のレビュー（`make wait-codex`）のあとに�
 
 - 指摘が正しい：2 に進む。
 - 指摘が決めごとと食い違う、または直さないほうがよいと考える：直さずに止まる。理由と選択肢（直す／理由を返して resolve する／理由を返して resolve せずに残す）をユーザーに示し、決めてもらう。このスキルの中で勝手に却下しない。
-  - 理由を返すときは、返信の中身をファイルに書いて `make reply COMMENT=<コメントの URL> BODY=<ファイル>` を実行する。resolve するかどうかは、ユーザーの決めたとおりにする。
+  - 理由を返すときは、返信の中身をファイルに書いて `make reply COMMENT=<コメントID> BODY=<ファイル>` を実行する。resolve するかどうかは、ユーザーの決めたとおりにする。
 
 ## 2. 直す
 
@@ -37,7 +37,7 @@ implement-issue が、Codex のレビュー（`make wait-codex`）のあとに�
 ## 3. code-reviewer に再レビューさせる
 
 ```bash
-make re-review COMMENT=<コメントの URL>
+make re-review COMMENT=<コメントID>
 ```
 
 レビュアー（`.claude/agents/code-reviewer.md`）は、このセッションとは別の新しいセッションで動く。結果の1行目が「解決」か「未解決」になる。
@@ -71,7 +71,7 @@ git push
 ## 7. resolve
 
 ```bash
-make resolve COMMENT=<コメントの URL>
+make resolve COMMENT=<コメントID>
 ```
 
 コメントに修正コミットへのリンクを返信し、スレッドを resolve する。手元の最新コミットが PR の最新コミットと違うと失敗するので、push を済ませてから実行する。
