@@ -19,9 +19,8 @@ struct TodoListView: View {
     let now: Date
 
     @State private var inputText = ""
-    /// フィルタ中に追加して、条件に合わなくても一覧に残している Todo。選択には入れない（入力欄で打ち続けるため）。
-    /// 次に選択が変わったとき、フィルタの条件を変えたとき、一覧を切り替えたときに空にする。
-    @State private var addedIDs: Set<Todo.ID> = []
+    /// フィルタ中に追加して、条件に合わなくても一覧に残している Todo（選択には入れない）。
+    @State private var kept = KeptTodos()
     @FocusState private var isInputFocused: Bool
     @FocusState private var isListFocused: Bool
     @FocusState private var isSearchFocused: Bool
@@ -119,12 +118,11 @@ struct TodoListView: View {
         }
         .onChange(of: kind) {
             selection = []
-            addedIDs = []
+            kept.listChanged()
         }
         // 選択を動かしたら、選択に入っていない追加分は、フィルタ対象外の表示を終える
         .onChange(of: selection) {
-            let remaining = addedIDs.intersection(selection)
-            if remaining != addedIDs { addedIDs = remaining }
+            kept.selectionChanged(to: selection)
         }
         // 確定でこの一覧から消えた行を選んでいたら、選択を外す
         .onChange(of: shownTodos.map(\.id)) { _, ids in
@@ -134,9 +132,8 @@ struct TodoListView: View {
         // 条件を変えたら、条件に合わなくなった行は、選択からも外して一覧から消す（フィルタ対象外は残さない）。
         // 畳んだ見出しの中に入った行は、見えないので選択から外す
         .onChange(of: filter) {
-            addedIDs = []
             let matching = Set(kind.todos(in: store, order: sortOrder, filter: filter, now: now).map(\.id))
-            let remaining = selection.intersection(matching)
+            let remaining = kept.filterChanged(selection: selection, matchingIDs: matching)
             if remaining != selection { selection = remaining }
             retainVisibleSelection()
         }
@@ -177,7 +174,7 @@ struct TodoListView: View {
 
     /// 条件に合わなくても一覧に残す Todo の ID。今の選択と、フィルタ中に追加した Todo。
     private var keptIDs: Set<Todo.ID> {
-        selection.union(addedIDs)
+        kept.ids(selection: selection)
     }
 
     /// 今の一覧に、フィルタを通して並べた Todo（フィルタ対象外の行を含む）。
@@ -402,7 +399,7 @@ struct TodoListView: View {
                     guard press.modifiers.contains(.command), !isComposingText else { return .ignored }
                     let result = NewTodoInput.submitAdding(inputText, to: store)
                     inputText = result.text
-                    if let added = result.added { addedIDs.insert(added) }
+                    if let added = result.added { kept.add(added) }
                     return .handled
                 }
         }
