@@ -75,7 +75,7 @@ enum TagParser {
         foldASCIICase(lhs) == foldASCIICase(rhs)
     }
 
-    private static func foldASCIICase(_ text: String) -> String {
+    static func foldASCIICase(_ text: String) -> String {
         var scalars = String.UnicodeScalarView()
         // 合成済み（É）と分解済み（E + U+0301）で同じ文字でも、スカラーの並びが違う。
         // 先に NFC にそろえないと、分解済みの `E` だけが小文字になり、アクセント付きの大文字・小文字が
@@ -90,7 +90,7 @@ enum TagParser {
         return String(scalars)
     }
 
-    private static func urlRanges(in text: String) -> [NSRange] {
+    static func urlRanges(in text: String) -> [NSRange] {
         guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else {
             return []
         }
@@ -99,12 +99,12 @@ enum TagParser {
     }
 
     /// `#`（U+0023）か `＃`（U+FF03）。
-    private static func isTagMark(_ character: unichar) -> Bool {
+    static func isTagMark(_ character: unichar) -> Bool {
         character == 0x23 || character == 0xFF03
     }
 
     /// 半角・全角の空白と改行。
-    private static func isWhitespace(_ character: unichar) -> Bool {
+    static func isWhitespace(_ character: unichar) -> Bool {
         guard let scalar = Unicode.Scalar(character) else { return false }
         return CharacterSet.whitespacesAndNewlines.contains(scalar)
     }

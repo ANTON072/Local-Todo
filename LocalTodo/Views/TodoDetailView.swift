@@ -37,7 +37,7 @@ private struct TodoForm: View {
     @State private var linkDraft: String
     /// リンク欄に最後に合わせた（初期値・確定・取り消しの反映）文字列。`linkDraft` と違えば、打った（未確定）。
     @State private var linkBase: String
-    @FocusState private var isTitleFocused: Bool
+    @State private var isTitleFocused = false
     @FocusState private var isLinkFocused: Bool
 
     init(store: TodoStore, todo: Todo) {
@@ -95,33 +95,23 @@ private struct TodoForm: View {
     }
 
     // 長いタイトルは折り返して全体を見せる（一覧の行は「…」で切っている）。
-    // #19 で TaggedTextField に置き換えるまでのつなぎ。
     private var titleField: some View {
-        TextField("", text: $titleDraft, axis: .vertical)
-            .textFieldStyle(.plain)
-            .focused($isTitleFocused)
-            .padding(8)
-            .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
-            .overlay {
-                RoundedRectangle(cornerRadius: 6)
-                    .strokeBorder(
-                        isTitleFocused ? Color.accentColor : Color(nsColor: .separatorColor), lineWidth: 1)
-            }
-            .onChange(of: isTitleFocused) {
-                if !isTitleFocused { commitTitle() }
-            }
-            // Enter だけでは何もしない（改行も入れない）。日本語入力の変換確定と区別するため。
-            // 変換中は、確定の Enter を入力欄に渡す
-            .onKeyPress(.return, phases: .down) { press in
-                guard !isComposingText else { return .ignored }
-                if press.modifiers.contains(.command) { commitTitle() }
-                return .handled
-            }
-            .onKeyPress(.escape, phases: .down) { _ in
-                guard !isComposingText else { return .ignored }
-                syncTitleDraft()
-                return .handled
-            }
+        TaggedTextField(
+            text: $titleDraft, wraps: true, allTags: { store.todos.flatMap(\.tags) },
+            ownedTags: { todo.tags }, isFocused: $isTitleFocused,
+            onCommit: { commitTitle() },
+            onEscape: { syncTitleDraft() }
+        )
+        .padding(8)
+        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
+        .overlay {
+            RoundedRectangle(cornerRadius: 6)
+                .strokeBorder(
+                    isTitleFocused ? Color.accentColor : Color(nsColor: .separatorColor), lineWidth: 1)
+        }
+        .onChange(of: isTitleFocused) {
+            if !isTitleFocused { commitTitle() }
+        }
     }
 
     /// タイトルのリンクの欄。URL を貼る・書き換える・消せる。確定はフォーカスが外れたときと ⌘Enter。

@@ -152,6 +152,7 @@ final class TodoStore {
 
     /// サイドバーのタグ一覧。`kind`（Inbox かアーカイブ）の Todo のタグと、それを持つ Todo の件数。
     /// 同じタグ（`TagParser.isSameTag`）は1つにまとめ、名前は配列で先にある Todo の書き方にする。
+    /// タグ専用のデータは持たず、Todo のタグから毎回集計する。使われなくなったタグは自然に消える。
     /// 件数はフィルタにも保留中にも左右されない。名前順（`localizedStandardCompare`）。
     /// `filter.tags`（フィルタで選んでいるタグ）は、持つ Todo がなくなっても、件数0で残す。
     func tagList(kind: TodoListKind, filter: TodoFilter) -> [TagCount] {
