@@ -101,7 +101,7 @@ struct Todo: Codable, Identifiable, Hashable {
     }
 }
 
-// 期限日は JSON では {"date": "2026-11-25"} の形にする（ADR-0002 で決めた形を保つ）。
+// 期限日は JSON では {"date": "2026-11-25"} の形にする（時刻つきの期限を持っていたころの保存形式を保つ。docs/adr/0008-due-date-without-time.md）。
 // 時刻を持っていたころの {"dateTime": "2026-11-25T06:00:00.000Z"} も読み、その日の日付にする。
 // 読み替えに使うタイムゾーンは `JSONDecoder.userInfo[.dueDateCalendar]`、なければこの Mac の設定。
 extension Todo {

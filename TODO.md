@@ -4,7 +4,7 @@
 
 ## CI を置くかどうか
 
-今は CI を置かず、フォーマット・リント・テストを PR の前に手元で実行している（docs/adr/0001-code-checks.md）。リポジトリが private のため、GitHub Actions の macOS ランナーは分数の消費が大きい。
+今は CI を置かず、フォーマット・リント・テストを PR の前に手元で実行している（検査は swift-format だけで、AGENTS.md の指示で実行する）。リポジトリが private のため、GitHub Actions の macOS ランナーは分数の消費が大きい。
 
 決めること：
 
