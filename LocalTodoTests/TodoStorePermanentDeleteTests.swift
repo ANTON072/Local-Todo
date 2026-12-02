@@ -285,6 +285,23 @@ final class TodoStorePermanentDeleteTests: XCTestCase {
             title: title, createdAt: try date(2026, 11, 25, 9, 0, 0), completedAt: try date(2026, 11, 25, 10, 0, 0))
     }
 
+    /// Codex の指摘：追加 → 完了 → 完全削除のあと、取り消し2回・やり直し2回で、完全削除した Todo が復活した。
+    /// 取り消しで飛ばした操作を、やり直しの側に積み直していたため。
+    func testPermanentlyDeletedTodoIsNotRevivedByUndoRedoOfItsAdd() throws {
+        let store = try makeStore([])
+        let added = try XCTUnwrap(store.add(title: "X"))
+        store.toggleCompletion(id: added.id)
+        timer.advance(by: 3)
+        store.permanentlyDelete(ids: [added.id])
+
+        store.undo()
+        store.undo()
+        store.redo()
+        store.redo()
+
+        XCTAssertFalse(store.todos.contains { $0.id == added.id })
+    }
+
     private func makeStore(_ todos: [Todo]) throws -> TodoStore {
         try Persistence.encode(todos).write(to: fileURL)
         return TodoStore(
