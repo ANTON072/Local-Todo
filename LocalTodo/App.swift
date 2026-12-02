@@ -62,7 +62,7 @@ struct LocalTodoApp: App {
                 .disabled(selectedTitleLink == nil)
             }
             CommandGroup(after: .textEditing) {
-                Button("検索") { listCommands?.focusSearch() }
+                Button("キーワードを入力") { listCommands?.focusSearch() }
                     .keyboardShortcut("f", modifiers: .command)
                     .disabled(listCommands == nil)
             }
@@ -185,7 +185,7 @@ private struct ContentView: View {
     @State private var selection: Set<Todo.ID> = []
     /// 増えるたびに新規入力欄へ移る（⌘N）。
     @State private var newTodoRequest = 0
-    /// 増えるたびに検索欄へ移る（⌘F）。
+    /// 増えるたびにキーワード欄へ移る（⌘F）。
     @State private var searchRequest = 0
     @AppStorage(DetailPane.storageKey) private var showsDetailPane = true
 

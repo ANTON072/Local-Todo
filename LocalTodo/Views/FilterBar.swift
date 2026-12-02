@@ -1,13 +1,13 @@
 import SwiftUI
 
-/// 一覧の上に置く、フィルタの帯。左に検索欄、Inbox のときだけ右に「期限」メニュー。
-/// 選んだ期限の範囲は、その下にチップで並べる。キーワードは検索欄の文字そのものが表示なので、チップにしない。
+/// 一覧の上に置く、フィルタの帯。左にキーワード欄、Inbox のときだけ右に「期限」メニュー。
+/// 選んだ期限の範囲は、その下にチップで並べる。キーワードはキーワード欄の文字そのものが表示なので、チップにしない。
 struct FilterBar: View {
     @Binding var filter: TodoFilter
     /// 期限の範囲は Inbox だけ。
     let showsDueRanges: Bool
     var isSearchFocused: FocusState<Bool>.Binding
-    /// 検索欄で Esc を押したとき。キーワードを空にしたあと、一覧へフォーカスを戻すのは呼んだ側に任せる。
+    /// キーワード欄で Esc を押したとき。キーワードを空にしたあと、一覧へフォーカスを戻すのは呼んだ側に任せる。
     let onExitSearch: () -> Void
 
     var body: some View {

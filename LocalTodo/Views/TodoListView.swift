@@ -13,7 +13,7 @@ struct TodoListView: View {
     let focusNewTodoRequest: Int
     /// 今の一覧のフィルタ。Inbox とアーカイブで別々の値を、呼んだ側が渡す。
     @Binding var filter: TodoFilter
-    /// 増えるたびに、検索欄へフォーカスを移す（⌘F）。
+    /// 増えるたびに、キーワード欄へフォーカスを移す（⌘F）。
     let focusSearchRequest: Int
 
     @State private var inputText = ""
@@ -124,7 +124,7 @@ struct TodoListView: View {
         .onChange(of: filter) {
             retainVisibleSelection()
         }
-        // ⌘F：検索欄へ
+        // ⌘F：キーワード欄へ
         .onChange(of: focusSearchRequest) {
             DispatchQueue.main.async { isSearchFocused = true }
         }
