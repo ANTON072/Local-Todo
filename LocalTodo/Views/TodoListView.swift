@@ -44,8 +44,11 @@ struct TodoListView: View {
             .background(Self.listBackground)
             .focused($isListFocused)
             // 入力欄にフォーカスがあるときは、入力欄の標準の ⌘⌫（行頭まで消す）のままにするため、一覧のキー入力で受ける
-            .onKeyPress(.delete, phases: .down) { press in
-                guard press.modifiers.contains(.command), kind == .inbox, !selection.isEmpty else { return .ignored }
+            // `.onKeyPress(.delete)` は ⌘⌫ で呼ばれないので、すべてのキーを受けて、届いた文字（⌫）で確かめる
+            .onKeyPress(phases: .down) { press in
+                guard press.characters == Self.deleteCharacter, press.modifiers.contains(.command), kind == .inbox,
+                    !selection.isEmpty
+                else { return .ignored }
                 store.delete(ids: selection)
                 selection = []
                 return .handled
@@ -101,6 +104,9 @@ struct TodoListView: View {
         .onChange(of: isInputFocused) { updateRouter() }
         .onChange(of: inputText) { updateRouter() }
     }
+
+    /// ⌫ のキーで届く文字。
+    private static let deleteCharacter = "\u{7F}"
 
     /// 一覧に見えている行（畳んだ見出しの中の行を含まない）。
     private var visibleIDs: [Todo.ID] {
