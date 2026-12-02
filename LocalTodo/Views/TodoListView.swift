@@ -182,7 +182,7 @@ struct TodoListView: View {
         kind.todos(in: store, order: sortOrder, filter: filter, keeping: keptIDs, now: now)
     }
 
-    /// アーカイブの上に置く、完全削除するボタン。キーワードで絞っているときは、条件に合う件だけを消す。
+    /// アーカイブの上に置く、完全削除するボタン。キーワードかタグで絞っているときは、条件に合う件だけを消す。
     /// フィルタ対象外の行は、元に戻せない完全削除に巻き込まないよう、数えず、消さない。
     /// 0件のときは押せなくする（場所を動かさないため）。
     private var emptyArchiveBar: some View {
@@ -190,7 +190,7 @@ struct TodoListView: View {
         return HStack {
             Spacer()
             Button(
-                filter.hasKeyword ? "条件に合う \(matching.count) 件を完全に削除" : "アーカイブを空にする",
+                filter.hasKeywordOrTags ? "条件に合う \(matching.count) 件を完全に削除" : "アーカイブを空にする",
                 role: .destructive
             ) {
                 pendingPermanentDeletion = Set(matching.map(\.id))
@@ -397,7 +397,7 @@ struct TodoListView: View {
                 // Enter だけでは追加しない（日本語入力の変換確定で誤って登録しないため）
                 .onKeyPress(.return, phases: .down) { press in
                     guard press.modifiers.contains(.command), !isComposingText else { return .ignored }
-                    let result = NewTodoInput.submitAdding(inputText, to: store)
+                    let result = NewTodoInput.submitAdding(inputText, to: store, tags: filter.tags)
                     inputText = result.text
                     if let added = result.added { kept.add(added) }
                     return .handled

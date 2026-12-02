@@ -1,6 +1,6 @@
 import Foundation
 
-/// サイドバーで選ぶ、Inbox かアーカイブか。タグはここに入れない（タグはどちらにもかかるフィルタ。#18）。
+/// サイドバーで選ぶ、Inbox かアーカイブか。タグは複数選べるフィルタの条件なので、ここには入れない。
 enum TodoListKind: Hashable, CaseIterable {
     case inbox
     case archive

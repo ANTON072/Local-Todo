@@ -702,6 +702,183 @@ final class FilterTests: XCTestCase {
         XCTAssertEqual(Set(targets), [milk1.id, milk2.id])
     }
 
+    // MARK: - タグのフィルタ（Issue のケース）
+
+    func testSingleTagMatchesOnlyTodosWithThatTag() throws {
+        let filter = TodoFilter(tags: ["仕事"])
+
+        XCTAssertTrue(matches(filter, try todo(tags: ["仕事"])))
+        XCTAssertTrue(matches(filter, try todo(tags: ["急ぎ", "仕事"])))
+        XCTAssertFalse(matches(filter, try todo(tags: ["買い物"])))
+    }
+
+    func testMultipleTagsRequireAll() throws {
+        let filter = TodoFilter(tags: ["仕事", "急ぎ"])
+
+        XCTAssertTrue(matches(filter, try todo(tags: ["仕事", "急ぎ"])))
+        XCTAssertTrue(matches(filter, try todo(tags: ["急ぎ", "買い物", "仕事"])))
+        XCTAssertFalse(matches(filter, try todo(tags: ["仕事"])))
+        XCTAssertFalse(matches(filter, try todo(tags: ["急ぎ"])))
+    }
+
+    func testTagMatchingIgnoresAsciiCase() throws {
+        XCTAssertTrue(matches(TodoFilter(tags: ["work"]), try todo(tags: ["Work"])))
+        XCTAssertTrue(matches(TodoFilter(tags: ["Work"]), try todo(tags: ["work"])))
+    }
+
+    func testTodoWithoutTagsDoesNotMatchWhenTagIsSelected() throws {
+        XCTAssertFalse(matches(TodoFilter(tags: ["仕事"]), try todo(tags: [])))
+    }
+
+    func testTagFilterCombinesWithRangeAndKeywordByAnd() throws {
+        let filter = TodoFilter(dueRanges: [.today], keyword: "資料", tags: ["仕事"])
+
+        XCTAssertTrue(matches(filter, try todo(title: "資料", due: (2026, 11, 26), tags: ["仕事"])))
+        XCTAssertFalse(matches(filter, try todo(title: "資料", due: (2026, 11, 26), tags: ["買い物"])))
+        XCTAssertFalse(matches(filter, try todo(title: "資料", due: (2026, 11, 27), tags: ["仕事"])))
+        XCTAssertFalse(matches(filter, try todo(title: "卵", due: (2026, 11, 26), tags: ["仕事"])))
+    }
+
+    // MARK: - タグのフィルタ（境目）
+
+    func testTwoSelectedTagsThatAreTheSameTagCountAsOne() throws {
+        let filter = TodoFilter(tags: ["Work", "work"])
+
+        XCTAssertTrue(matches(filter, try todo(tags: ["WORK"])))
+        XCTAssertFalse(matches(filter, try todo(tags: ["急ぎ"])))
+    }
+
+    func testTagMatchingDoesNotTreatFullWidthLettersAsSame() throws {
+        XCTAssertFalse(matches(TodoFilter(tags: ["work"]), try todo(tags: ["ｗork"])))
+    }
+
+    func testTagMatchingIsExactNotPartial() throws {
+        XCTAssertFalse(matches(TodoFilter(tags: ["仕"]), try todo(tags: ["仕事"])))
+        XCTAssertFalse(matches(TodoFilter(tags: ["仕事"]), try todo(tags: ["仕"])))
+    }
+
+    func testEmptyTagsMeansNoCondition() throws {
+        XCTAssertTrue(matches(TodoFilter(tags: []), try todo(tags: [])))
+        XCTAssertTrue(matches(TodoFilter(tags: []), try todo(tags: ["仕事"])))
+    }
+
+    func testInboxTodosAreFilteredByTags() throws {
+        let both = try todo(title: "A", tags: ["仕事", "急ぎ"])
+        let one = try todo(title: "B", tags: ["仕事"])
+        let none = try todo(title: "C")
+        let store = try makeStore([both, one, none])
+
+        XCTAssertEqual(store.inboxTodos(order: .dueDate, filter: TodoFilter(tags: ["仕事"])).map(\.id).count, 2)
+        XCTAssertEqual(
+            store.inboxTodos(order: .dueDate, filter: TodoFilter(tags: ["仕事", "急ぎ"])).map(\.id), [both.id])
+    }
+
+    func testArchivedTodosAreFilteredByTags() throws {
+        let work = try todo(title: "A", tags: ["仕事"], completed: true)
+        let other = try todo(title: "B", tags: ["買い物"], completed: true)
+        let store = try makeStore([work, other])
+
+        XCTAssertEqual(store.archivedTodos(filter: TodoFilter(tags: ["仕事"])).map(\.id), [work.id])
+    }
+
+    func testIsOutsideFilterUsesTags() throws {
+        let other = try todo(title: "A", tags: ["買い物"])
+
+        XCTAssertTrue(isOutside(TodoFilter(tags: ["仕事"]), other, keeping: [other.id]))
+    }
+
+    // MARK: - タグと isEmpty・hasKeyword
+
+    func testIsNotEmptyWithOnlyTags() {
+        XCTAssertFalse(TodoFilter(tags: ["仕事"]).isEmpty)
+    }
+
+    func testIsEmptyWithoutTagsKeywordAndRanges() {
+        XCTAssertTrue(TodoFilter(dueRanges: [], keyword: "", tags: []).isEmpty)
+    }
+
+    func testHasKeywordIgnoresTags() {
+        XCTAssertFalse(TodoFilter(tags: ["仕事"]).hasKeyword)
+    }
+
+    func testHasKeywordOrTagsIsTrueForKeywordOnly() {
+        XCTAssertTrue(TodoFilter(keyword: "牛乳").hasKeywordOrTags)
+    }
+
+    func testHasKeywordOrTagsIsTrueForTagsOnly() {
+        XCTAssertTrue(TodoFilter(tags: ["仕事"]).hasKeywordOrTags)
+    }
+
+    func testHasKeywordOrTagsIsFalseForRangesOnly() {
+        XCTAssertFalse(TodoFilter(dueRanges: [.today]).hasKeywordOrTags)
+    }
+
+    func testHasKeywordOrTagsIsFalseForWhitespaceKeywordAndNoTags() {
+        XCTAssertFalse(TodoFilter(keyword: "  ").hasKeywordOrTags)
+    }
+
+    func testHasKeywordOrTagsIsFalseForEmptyFilter() {
+        XCTAssertFalse(TodoFilter().hasKeywordOrTags)
+    }
+
+    // MARK: - タグの保存値
+
+    func testStoredValueRoundTripsTags() {
+        let filter = TodoFilter(dueRanges: [.today], keyword: "牛乳", tags: ["仕事", "急ぎ"])
+
+        XCTAssertEqual(TodoFilter(storedValue: filter.storedValue), filter)
+    }
+
+    func testStoredValueRoundTripsTagsOnly() {
+        let filter = TodoFilter(tags: ["Work"])
+
+        XCTAssertEqual(TodoFilter(storedValue: filter.storedValue), filter)
+    }
+
+    func testStoredValueRoundTripsTagsWithCommaAndSpace() {
+        let filter = TodoFilter(tags: ["a,b", "c d"])
+
+        XCTAssertEqual(TodoFilter(storedValue: filter.storedValue), filter)
+    }
+
+    /// タグの欄がない古い保存値は、タグなしで読み、キーワードと期限の範囲は残す。
+    func testOldStoredValueWithoutTagsKeepsKeywordAndRanges() {
+        let old = #"{"dueRanges":"today,thisWeek","keyword":"牛乳"}"#
+
+        let filter = TodoFilter(storedValue: old)
+
+        XCTAssertEqual(filter.tags, [])
+        XCTAssertEqual(filter.keyword, "牛乳")
+        XCTAssertEqual(filter.dueRanges, [.today, .thisWeek])
+    }
+
+    func testEmptyStoredValueRestoresEmptyFilter() {
+        XCTAssertEqual(TodoFilter(storedValue: ""), TodoFilter())
+    }
+
+    func testBrokenStoredValueRestoresEmptyFilter() {
+        XCTAssertEqual(TodoFilter(storedValue: "壊れた"), TodoFilter())
+    }
+
+    // MARK: - アーカイブの完全削除の対象（タグ）
+
+    func testPermanentDeleteTargetsWithTagsOnlyAreAllMatchingAndExcludeKept() throws {
+        let work1 = try todo(title: "A", tags: ["仕事"], completed: true)
+        let work2 = try todo(title: "B", tags: ["仕事"], completed: true)
+        let kept = try todo(title: "C", tags: ["買い物"], completed: true)
+        let store = try makeStore([work1, kept, work2])
+        let filter = TodoFilter(tags: ["仕事"])
+
+        // 一覧には「フィルタ対象外」の行も出るが、完全削除の対象は条件に合うものだけ
+        XCTAssertEqual(
+            Set(store.archivedTodos(filter: filter, keeping: [kept.id]).map(\.id)), [work1.id, work2.id, kept.id])
+        let targets = store.archivedTodos(filter: filter).map(\.id)
+        store.permanentlyDelete(ids: targets)
+
+        XCTAssertEqual(Set(targets), [work1.id, work2.id])
+        XCTAssertEqual(store.todos.map(\.id), [kept.id])
+    }
+
     // MARK: - ヘルパー
 
     private func isOutside(_ filter: TodoFilter, _ todo: Todo, keeping: Set<Todo.ID>) -> Bool {

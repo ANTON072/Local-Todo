@@ -220,7 +220,7 @@ private struct ContentView: View {
             focusSearch: { searchRequest += 1 })
     }
 
-    /// 今の一覧のフィルタ。アーカイブには期限の範囲がないので、キーワードだけを持つ。
+    /// 今の一覧のフィルタ。アーカイブには期限の範囲がないので、キーワードとタグだけを持つ。
     private var filter: Binding<TodoFilter> {
         switch listKind.wrappedValue {
         case .inbox:
@@ -229,9 +229,13 @@ private struct ContentView: View {
                 set: { storedInboxFilter = $0.storedValue })
         case .archive:
             Binding(
-                get: { TodoFilter(keyword: TodoFilter(storedValue: storedArchiveFilter).keyword) },
-                set: { storedArchiveFilter = TodoFilter(keyword: $0.keyword).storedValue })
+                get: { Self.archiveFilter(from: TodoFilter(storedValue: storedArchiveFilter)) },
+                set: { storedArchiveFilter = Self.archiveFilter(from: $0).storedValue })
         }
+    }
+
+    private static func archiveFilter(from filter: TodoFilter) -> TodoFilter {
+        TodoFilter(keyword: filter.keyword, tags: filter.tags)
     }
 
     private var listKind: Binding<TodoListKind> {
@@ -251,7 +255,15 @@ private struct ContentView: View {
     var body: some View {
         // 詳細ペインは右だけを隠せるよう、3列目ではなく inspector にする（NavigationSplitView は右の列だけを隠せない）
         NavigationSplitView {
-            SidebarView(selection: listKind, overdueCount: store.overdueCount(now: dayTracker.now))
+            SidebarView(
+                selection: listKind, overdueCount: store.overdueCount(now: dayTracker.now),
+                tags: store.tagList(kind: listKind.wrappedValue, filter: filter.wrappedValue),
+                selectedTags: filter.wrappedValue.tags,
+                onToggleTag: { name in
+                    var updated = filter.wrappedValue
+                    updated.toggleTag(name)
+                    filter.wrappedValue = updated
+                })
         } detail: {
             TodoListView(
                 store: store, undoRouter: undoRouter, kind: listKind.wrappedValue,
