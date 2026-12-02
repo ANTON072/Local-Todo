@@ -45,7 +45,7 @@ macOS 14 以上の Mac が必要。
 
 Issue 1件を、Claude Code と対話しながら次の順に進める。全自動では進めない（理由は docs/adr/0006-one-skill-from-implementation-to-review.md）。
 
-1. **Issue を詰める**：`/grill-with-docs <Issue の URL>` で、Claude Code の質問に1問ずつ答える。決めたことは Issue の本文に反映される。ADR・CONTEXT.md の変更はコミットされずに残り、次の実装の PR に入る。
+1. **Issue を詰める**：`/grill-with-docs <Issue の URL>` で、Claude Code の質問に1問ずつ答える。決めたことは Issue の本文に反映される。ADR・GLOSSARY.md の変更はコミットされずに残り、次の実装の PR に入る。
 2. **実装からレビュー対応まで**：「この Issue を実装して <Issue の URL>」と頼む。implement-issue スキルが、次の順に進める。途中で判断が要れば、その場で聞かれる。
    - ブランチを切る
    - テストを書く（実装とは別のエージェントが先に書く）
@@ -64,7 +64,7 @@ Issue 1件を、Claude Code と対話しながら次の順に進める。全自�
 
 | スキル | 呼び方 | 内容 |
 |---|---|---|
-| grill-with-docs | `/grill-with-docs <Issue の URL>` | Issue を1問ずつ質問して詰め、決めたことを ADR・CONTEXT.md に書く |
+| grill-with-docs | `/grill-with-docs <Issue の URL>` | Issue を1問ずつ質問して詰め、決めたことを ADR・GLOSSARY.md に書く |
 | implement-issue | 「この Issue を実装して <URL>」 | ブランチを切るところから、PR を出し、レビューコメントに対応するところまで進める |
 | address-review-comment | 「このコメントを対応して <URL>」 | レビューコメント1件を、修正・再レビュー・push・resolve まで片づける |
 

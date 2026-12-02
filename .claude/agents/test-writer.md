@@ -11,7 +11,7 @@ tools: Bash, Read, Glob, Grep, Write, Edit
 ## 読むもの
 
 - 渡された番号の Issue。`gh issue view <番号> --json title,body --jq '"\(.title)\n\n\(.body)"'` で読む。「やること」「やらないこと」に書かれた型・メソッドの名前、決めごと、テストのケースがよりどころになる。
-- 決めごと：`CLAUDE.md`・`CONTEXT.md`・`docs/adr/`。用語は CONTEXT.md の言葉を使う。
+- 決めごと：`CLAUDE.md`・`GLOSSARY.md`・`docs/adr/`。用語は GLOSSARY.md の言葉を使う。
 - 既存のコードとテスト（`LocalTodo/`・`LocalTodoTests/`）。既存の型の使い方と、テストの書き方をそろえるために読む。
 
 ## 書いてよいもの

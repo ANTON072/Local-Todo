@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// ウィンドウ全体の外観（CONTEXT.md の「外観」）。表示メニューで選び、次の起動で戻る。
+/// ウィンドウ全体の外観（GLOSSARY.md の「外観」）。表示メニューで選び、次の起動で戻る。
 enum Appearance: Hashable, CaseIterable {
     case system
     case light

@@ -19,7 +19,7 @@ Issue 1件を、ブランチを切るところから、レビューコメント�
 - Issue を読む：`gh issue view <番号> --json title,body --jq '"\(.title)\n\n\(.body)"'`
 - 「先に終わっている必要がある Issue」が閉じているかを確かめる。閉じていなければ、進めてよいかユーザーに聞く。
 - コミット前の変更を確かめる（`git status --short`）。
-  - `docs/`・`CONTEXT.md`・`TODO.md` の変更は、Issue を詰めたとき（grill-with-docs）に書いたものとして、そのまま持っていく。この Issue を詰めたときのものか分からなければ、ユーザーに聞く。
+  - `docs/`・`GLOSSARY.md`・`TODO.md` の変更は、Issue を詰めたとき（grill-with-docs）に書いたものとして、そのまま持っていく。この Issue を詰めたときのものか分からなければ、ユーザーに聞く。
   - それ以外の変更が残っていれば、どうするかユーザーに聞く。
 - その Issue のブランチ（`feature/<番号>-*`）が、手元（`git branch --list 'feature/<番号>-*'`）にも origin（`git ls-remote --heads origin 'refs/heads/feature/<番号>-*'`）にもないことを確かめる。あれば、前に途中で止まった実装が残っているので、どうするかユーザーに聞く。そのブランチから続けると、test-writer の worktree が途中までの実装を含むコミットから切られてしまう。
 - main を最新にして、ブランチを切る：`git switch main`、`git pull --ff-only`、`git switch -c feature/<番号>-<短い英語の名前>`
