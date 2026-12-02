@@ -61,19 +61,47 @@ struct TodoFilter: Equatable {
     var dueRanges: Set<DueRange> = []
     /// 入力したままの文字。照合のときに、空白で区切って全語を含むものを探す。
     var keyword = ""
+    /// 選んだタグ。すべてを持つ Todo だけが合う（AND）。同じタグかどうかは `TagParser.isSameTag` で決める。
+    /// 選んだ順に並べ、同じタグは重ねない（`toggleTag`）。
+    var tags: [String] = []
 
     /// 効いている条件がないか。空白だけのキーワードは条件にしない。
     var isEmpty: Bool {
-        dueRanges.isEmpty && !hasKeyword
+        dueRanges.isEmpty && !hasKeyword && tags.isEmpty
     }
 
-    /// キーワードが効いているか。アーカイブの「条件に合う n 件を完全に削除」の出し分けに使う。
+    /// キーワードが効いているか。
     var hasKeyword: Bool {
         !Self.terms(of: keyword).isEmpty
     }
 
+    /// キーワードかタグが効いているか。アーカイブの「条件に合う n 件を完全に削除」の出し分けに使う
+    /// （アーカイブには期限の範囲がない）。
+    var hasKeywordOrTags: Bool {
+        hasKeyword || !tags.isEmpty
+    }
+
+    /// そのタグを選んでいるか。
+    func isTagSelected(_ name: String) -> Bool {
+        tags.contains { TagParser.isSameTag($0, name) }
+    }
+
+    /// そのタグの選択と解除を切り替える。選ぶときは末尾に足す。
+    mutating func toggleTag(_ name: String) {
+        if isTagSelected(name) {
+            removeTag(name)
+        } else {
+            tags.append(name)
+        }
+    }
+
+    /// そのタグを外す。選んでいなければ何もしない。
+    mutating func removeTag(_ name: String) {
+        tags.removeAll { TagParser.isSameTag($0, name) }
+    }
+
     func matches(_ todo: Todo, now: Date, calendar: Calendar) -> Bool {
-        matchesDueRange(todo, now: now, calendar: calendar) && matchesKeyword(todo)
+        matchesDueRange(todo, now: now, calendar: calendar) && matchesKeyword(todo) && matchesTags(todo)
     }
 
     /// 「フィルタ対象外」か。`keeping` に入っていて、条件に合わない Todo だけが真になる。
@@ -84,6 +112,11 @@ struct TodoFilter: Equatable {
 
     private func matchesDueRange(_ todo: Todo, now: Date, calendar: Calendar) -> Bool {
         dueRanges.isEmpty || dueRanges.contains { $0.contains(todo.dueDate, now: now, calendar: calendar) }
+    }
+
+    /// 選んだタグをすべて持つか。選んでいなければ、タグでは絞らない。
+    private func matchesTags(_ todo: Todo) -> Bool {
+        tags.allSatisfy { selected in todo.tags.contains { TagParser.isSameTag($0, selected) } }
     }
 
     /// タイトルとディスクリプションを合わせた文字の中に、どの語も含まれるか。タグは対象にしない。
@@ -109,6 +142,8 @@ extension TodoFilter {
     private struct Stored: Codable {
         var dueRanges: String
         var keyword: String
+        /// 古い保存値にはない。ないときはタグなしとして読む。
+        var tags: [String]?
     }
 
     init(storedValue: String) {
@@ -117,10 +152,11 @@ extension TodoFilter {
         else { return }
         dueRanges = DueRange.set(storedValue: stored.dueRanges)
         keyword = stored.keyword
+        tags = stored.tags ?? []
     }
 
     var storedValue: String {
-        let stored = Stored(dueRanges: DueRange.storedValue(of: dueRanges), keyword: keyword)
+        let stored = Stored(dueRanges: DueRange.storedValue(of: dueRanges), keyword: keyword, tags: tags)
         guard let data = try? JSONEncoder().encode(stored) else { return "" }
         return String(decoding: data, as: UTF8.self)
     }

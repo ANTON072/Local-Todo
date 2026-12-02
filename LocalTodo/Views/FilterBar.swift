@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// 一覧の上に置く、フィルタの帯。左にキーワード欄、Inbox のときだけ右に「期限」メニュー。
-/// 選んだ期限の範囲は、その下にチップで並べる。キーワードはキーワード欄の文字そのものが表示なので、チップにしない。
+/// 選んだ期限の範囲とタグは、その下にチップで並べる。キーワードはキーワード欄の文字そのものが表示なので、チップにしない。
 struct FilterBar: View {
     @Binding var filter: TodoFilter
     /// 期限の範囲は Inbox だけ。
@@ -16,7 +16,7 @@ struct FilterBar: View {
                 searchField
                 if showsDueRanges { dueRangeMenu }
             }
-            if showsDueRanges, !filter.dueRanges.isEmpty { chips }
+            if hasChips { chips }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
@@ -68,26 +68,38 @@ struct FilterBar: View {
         .help("期限の範囲で絞る（複数選ぶと、どれかに当てはまるものを出す）")
     }
 
+    /// 期限の範囲は Inbox だけ。タグは Inbox とアーカイブの両方。
+    private var hasChips: Bool {
+        (showsDueRanges && !filter.dueRanges.isEmpty) || !filter.tags.isEmpty
+    }
+
     private var chips: some View {
         HStack(spacing: 6) {
-            ForEach(TodoFilter.DueRange.allCases.filter(filter.dueRanges.contains), id: \.self) { range in
-                Button {
-                    filter.dueRanges.remove(range)
-                } label: {
-                    HStack(spacing: 4) {
-                        Text(range.label)
-                        Image(systemName: "xmark")
-                            .font(.caption2.weight(.bold))
-                    }
-                    .font(.caption)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .background(Color.accentColor.opacity(0.15), in: Capsule())
+            if showsDueRanges {
+                ForEach(TodoFilter.DueRange.allCases.filter(filter.dueRanges.contains), id: \.self) { range in
+                    chip(range.label, removeLabel: "\(range.label)を外す") { filter.dueRanges.remove(range) }
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("\(range.label)を外す")
+            }
+            ForEach(filter.tags, id: \.self) { name in
+                chip("#\(name)", removeLabel: "#\(name)を外す") { filter.removeTag(name) }
             }
         }
+    }
+
+    private func chip(_ title: String, removeLabel: String, onRemove: @escaping () -> Void) -> some View {
+        Button(action: onRemove) {
+            HStack(spacing: 4) {
+                Text(title)
+                Image(systemName: "xmark")
+                    .font(.caption2.weight(.bold))
+            }
+            .font(.caption)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .background(Color.accentColor.opacity(0.15), in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(removeLabel)
     }
 
     private func binding(for range: TodoFilter.DueRange) -> Binding<Bool> {

@@ -885,6 +885,251 @@ final class TodoStoreTests: XCTestCase {
         XCTAssertEqual(store.inboxTodos(order: .dueDate), store.inboxTodos)
     }
 
+    // MARK: - タグ一覧の集計（Issue のケース）
+
+    func testTagListCountsTagsInNameOrder() throws {
+        try writeFile([
+            Todo(title: "a", tags: ["仕事"]),
+            Todo(title: "b", tags: ["買い物"]),
+            Todo(title: "c", tags: ["仕事"]),
+        ])
+        let store = makeStore()
+
+        let list = store.tagList(kind: .inbox, filter: TodoFilter())
+
+        XCTAssertEqual(list.map(\.name), ["仕事", "買い物"])
+        XCTAssertEqual(list.first { $0.name == "仕事" }?.count, 2)
+        XCTAssertEqual(list.first { $0.name == "買い物" }?.count, 1)
+    }
+
+    func testTagListIsSortedByLocalizedStandardCompare() throws {
+        try writeFile([
+            Todo(title: "a", tags: ["tag10"]),
+            Todo(title: "b", tags: ["tag2"]),
+            Todo(title: "c", tags: ["Tag1"]),
+        ])
+        let store = makeStore()
+
+        let list = store.tagList(kind: .inbox, filter: TodoFilter())
+
+        XCTAssertEqual(list.map(\.name), ["Tag1", "tag2", "tag10"])
+    }
+
+    func testInboxTagListDoesNotIncludeArchiveOnlyTagButArchiveTagListDoes() throws {
+        try writeFile([
+            Todo(title: "a", tags: ["買い物"]),
+            Todo(title: "b", tags: ["仕事"], completedAt: try date(2026, 11, 24, 9, 0, 0)),
+        ])
+        let store = makeStore()
+
+        XCTAssertEqual(store.tagList(kind: .inbox, filter: TodoFilter()).map(\.name), ["買い物"])
+        XCTAssertEqual(store.tagList(kind: .archive, filter: TodoFilter()).map(\.name), ["仕事"])
+    }
+
+    func testTagListMergesSameTagKeepingEarlierSpellingAndSumsCounts() throws {
+        try writeFile([
+            Todo(title: "a", tags: ["Work"]),
+            Todo(title: "b", tags: ["work"]),
+            Todo(title: "c", tags: ["WORK"]),
+        ])
+        let store = makeStore()
+
+        let list = store.tagList(kind: .inbox, filter: TodoFilter())
+
+        XCTAssertEqual(list.map(\.name), ["Work"])
+        XCTAssertEqual(list.map(\.count), [3])
+    }
+
+    func testTagListCountsPendingTodoShownAsCompleted() throws {
+        let target = Todo(title: "a", tags: ["仕事"])
+        try writeFile([target, Todo(title: "b", tags: ["仕事"])])
+        let store = makeStore()
+        store.toggleCompletion(id: target.id)
+        XCTAssertNotNil(store.pendingToggles[target.id])
+
+        let list = store.tagList(kind: .inbox, filter: TodoFilter())
+
+        XCTAssertEqual(list.map(\.count), [2])
+    }
+
+    func testTagListCountsDoNotDependOnRangeOrKeyword() throws {
+        try writeFile([
+            Todo(title: "牛乳", tags: ["仕事"]),
+            Todo(title: "卵", tags: ["仕事"]),
+        ])
+        let store = makeStore()
+
+        let filter = TodoFilter(dueRanges: [.today], keyword: "牛乳")
+        let list = store.tagList(kind: .inbox, filter: filter)
+
+        XCTAssertEqual(list.map(\.name), ["仕事"])
+        XCTAssertEqual(list.map(\.count), [2])
+    }
+
+    func testTagListCountsDoNotDependOnSelectedTags() throws {
+        try writeFile([
+            Todo(title: "a", tags: ["しごと", "いそぎ"]),
+            Todo(title: "b", tags: ["しごと"]),
+        ])
+        let store = makeStore()
+
+        let list = store.tagList(kind: .inbox, filter: TodoFilter(tags: ["いそぎ"]))
+
+        XCTAssertEqual(list.map(\.name), ["いそぎ", "しごと"])
+        XCTAssertEqual(list.map(\.count), [1, 2])
+    }
+
+    func testSelectedTagWithNoTodosStaysWithCountZero() throws {
+        try writeFile([Todo(title: "a", tags: ["買い物"])])
+        let store = makeStore()
+
+        let list = store.tagList(kind: .inbox, filter: TodoFilter(tags: ["仕事"]))
+
+        XCTAssertEqual(list.first { $0.name == "仕事" }?.count, 0)
+        XCTAssertEqual(list.first { $0.name == "買い物" }?.count, 1)
+    }
+
+    func testUnselectedTagWithNoTodosDoesNotAppear() throws {
+        try writeFile([Todo(title: "a", tags: ["買い物"])])
+        let store = makeStore()
+
+        XCTAssertFalse(store.tagList(kind: .inbox, filter: TodoFilter()).contains { $0.name == "仕事" })
+    }
+
+    // MARK: - タグ一覧の集計（境目）
+
+    func testTagListIsEmptyWithNoTodos() {
+        XCTAssertTrue(makeStore().tagList(kind: .inbox, filter: TodoFilter()).isEmpty)
+        XCTAssertTrue(makeStore().tagList(kind: .archive, filter: TodoFilter()).isEmpty)
+    }
+
+    func testTagListIsEmptyWhenNoTodoHasTags() throws {
+        try writeFile([Todo(title: "a"), Todo(title: "b")])
+
+        XCTAssertTrue(makeStore().tagList(kind: .inbox, filter: TodoFilter()).isEmpty)
+    }
+
+    func testTagListCountsTodoWithSeveralTagsForEachTag() throws {
+        try writeFile([Todo(title: "a", tags: ["仕事", "急ぎ"])])
+
+        let list = makeStore().tagList(kind: .inbox, filter: TodoFilter())
+
+        XCTAssertEqual(list.map(\.count), [1, 1])
+    }
+
+    /// 選んでいるタグが集計と書き方違いで重なるときは、1行にまとめる（集計側の書き方で出す）。
+    func testSelectedTagThatIsSameAsCountedTagDoesNotDuplicate() throws {
+        try writeFile([Todo(title: "a", tags: ["Work"])])
+
+        let list = makeStore().tagList(kind: .inbox, filter: TodoFilter(tags: ["work"]))
+
+        XCTAssertEqual(list.count, 1)
+        XCTAssertEqual(list.first?.count, 1)
+    }
+
+    func testSelectedTagIsKeptInArchiveListWithCountZeroToo() throws {
+        try writeFile([Todo(title: "a", tags: ["仕事"])])
+
+        let list = makeStore().tagList(kind: .archive, filter: TodoFilter(tags: ["仕事"]))
+
+        XCTAssertEqual(list.map(\.name), ["仕事"])
+        XCTAssertEqual(list.map(\.count), [0])
+    }
+
+    func testSelectedZeroCountTagIsSortedByNameWithOthers() throws {
+        try writeFile([Todo(title: "a", tags: ["b"]), Todo(title: "b", tags: ["d"])])
+
+        let list = makeStore().tagList(kind: .inbox, filter: TodoFilter(tags: ["c"]))
+
+        XCTAssertEqual(list.map(\.name), ["b", "c", "d"])
+    }
+
+    // MARK: - 新規追加でのタグの自動付与（Issue のケース）
+
+    func testAddWithSelectedTagAttachesIt() throws {
+        let store = makeStore()
+
+        let todo = try XCTUnwrap(store.add(title: "買い物", selectedTags: ["仕事"]))
+
+        XCTAssertEqual(todo.title, "買い物")
+        XCTAssertEqual(todo.tags, ["仕事"])
+    }
+
+    func testAddPutsTagsWrittenInInputBeforeSelectedTags() throws {
+        let store = makeStore()
+
+        let todo = try XCTUnwrap(store.add(title: "買い物 #急ぎ", selectedTags: ["仕事"]))
+
+        XCTAssertEqual(todo.tags, ["急ぎ", "仕事"])
+    }
+
+    func testAddKeepsInputSpellingWhenSelectedTagIsSameTag() throws {
+        let store = makeStore()
+
+        let todo = try XCTUnwrap(store.add(title: "x #work", selectedTags: ["Work"]))
+
+        XCTAssertEqual(todo.tags, ["work"])
+    }
+
+    func testAddWithOnlyTagInputAddsNothingEvenWithSelectedTag() throws {
+        let store = makeStore()
+
+        XCTAssertNil(store.add(title: "#急ぎ", selectedTags: ["仕事"]))
+        XCTAssertTrue(store.todos.isEmpty)
+        XCTAssertFalse(store.canUndo)
+    }
+
+    func testUndoAddRemovesTodoAndRedoRestoresItWithSelectedTag() throws {
+        let store = makeStore()
+        let added = try XCTUnwrap(store.add(title: "買い物", selectedTags: ["仕事"]))
+
+        XCTAssertEqual(store.undoActionName, "追加")
+        store.undo()
+        XCTAssertTrue(store.todos.isEmpty)
+        XCTAssertFalse(store.canUndo)
+
+        store.redo()
+        XCTAssertEqual(store.todos.first?.id, added.id)
+        XCTAssertEqual(store.todos.first?.tags, ["仕事"])
+    }
+
+    // MARK: - 新規追加でのタグの自動付与（境目）
+
+    func testAddWithSeveralSelectedTagsAttachesAllWithoutDuplicates() throws {
+        let store = makeStore()
+
+        let todo = try XCTUnwrap(store.add(title: "x", selectedTags: ["仕事", "Work", "work"]))
+
+        XCTAssertEqual(todo.tags.count, 2)
+        XCTAssertTrue(todo.tags.contains("仕事"))
+    }
+
+    func testAddWithEmptySelectedTagsIsSameAsPlainAdd() throws {
+        let store = makeStore()
+
+        let todo = try XCTUnwrap(store.add(title: "x #仕事", selectedTags: []))
+
+        XCTAssertEqual(todo.tags, ["仕事"])
+    }
+
+    func testAddWithSameTagInInputAndSelectionAttachesOnce() throws {
+        let store = makeStore()
+
+        let todo = try XCTUnwrap(store.add(title: "x #仕事", selectedTags: ["仕事"]))
+
+        XCTAssertEqual(todo.tags, ["仕事"])
+    }
+
+    func testAddWithSelectedTagIsSavedWithTag() throws {
+        let store = makeStore()
+        store.add(title: "x", selectedTags: ["仕事"])
+        store.saveNow()
+
+        let saved = try Persistence.decode(Data(contentsOf: fileURL))
+
+        XCTAssertEqual(saved.first?.tags, ["仕事"])
+    }
+
     // MARK: - ヘルパー
 
     /// 期限日の見出しのテスト用。「今日」を決めるカレンダーを Asia/Tokyo にしたストア。

@@ -150,6 +150,34 @@ final class TodoStore {
         }.count
     }
 
+    /// サイドバーのタグ一覧。`kind`（Inbox かアーカイブ）の Todo のタグと、それを持つ Todo の件数。
+    /// 同じタグ（`TagParser.isSameTag`）は1つにまとめ、名前は配列で先にある Todo の書き方にする。
+    /// 件数はフィルタにも保留中にも左右されない。名前順（`localizedStandardCompare`）。
+    /// `filter.tags`（フィルタで選んでいるタグ）は、持つ Todo がなくなっても、件数0で残す。
+    func tagList(kind: TodoListKind, filter: TodoFilter) -> [TagCount] {
+        let archived = kind == .archive
+        let selected = filter.tags
+        var groups: [(name: String, count: Int)] = []
+        for todo in todos where todo.isArchived == archived {
+            var seen: Set<Int> = []
+            for tag in todo.tags {
+                if let index = groups.firstIndex(where: { TagParser.isSameTag($0.name, tag) }) {
+                    if seen.insert(index).inserted { groups[index].count += 1 }
+                } else {
+                    groups.append((tag, 1))
+                    seen.insert(groups.count - 1)
+                }
+            }
+        }
+        for name in selected where !groups.contains(where: { TagParser.isSameTag($0.name, name) }) {
+            groups.append((name, 0))
+        }
+        return
+            groups
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            .map { TagCount(name: $0.name, count: $0.count) }
+    }
+
     /// 完了日時の新しい順。
     var archivedTodos: [Todo] {
         archivedTodos(filter: TodoFilter())
@@ -181,11 +209,18 @@ final class TodoStore {
     /// タイトルの前後の空白（改行を含む）を除き、途中の改行を半角スペースにして追加する。
     /// 続いた改行（`\r\n` や空の行）は1つのスペースにまとめる。タイトルは1行で表示するため。
     /// タイトルの `#タグ` は取り除いてタグにする（`titleAndTags(from:)`）。
+    /// `selectedTags`（フィルタで選んでいるタグ）は、入力に書いたタグの後ろに足す。
+    /// 入力のタグと同じ（`TagParser.isSameTag`）ものは足さず、先に出た入力の書き方を残す。
     /// - Returns: 追加した Todo。除いたあと（タグを取り除いたあとも）に空なら追加せず nil を返す。
+    ///   足すタグがあっても、タイトルが空になる入力は追加しない。
     @discardableResult
-    func add(title: String) -> Todo? {
+    func add(title: String, selectedTags: [String] = []) -> Todo? {
         guard let parsed = titleParts(from: title) else { return nil }
-        let todo = Todo(title: parsed.title, titleURL: parsed.link, tags: parsed.tags, createdAt: now())
+        var tags = parsed.tags
+        for name in selectedTags where !tags.contains(where: { TagParser.isSameTag($0, name) }) {
+            tags.append(name)
+        }
+        let todo = Todo(title: parsed.title, titleURL: parsed.link, tags: tags, createdAt: now())
         todos.append(todo)
         save()
         recordUndo("追加", [.add(todo, at: todos.count - 1)])
@@ -690,4 +725,11 @@ final class TodoStore {
     private func save() {
         persistence.scheduleSave(todos)
     }
+}
+
+/// サイドバーのタグ一覧の1行。
+struct TagCount: Equatable, Identifiable {
+    let name: String
+    let count: Int
+    var id: String { name }
 }
