@@ -432,6 +432,22 @@ final class TodoStore {
         recordUndo(Self.countedName("削除", count: mutations.count), mutations)
     }
 
+    /// アーカイブの Todo を完全に取り除く（元に戻せない）。取り消しの履歴には載せない。
+    /// Inbox の Todo と、見つからない ID は取り除かない。1件も対象がなければ何もしない。
+    /// 保留中（アーカイブで「戻す」のチェックを入れて、猶予が終わっていないもの）も対象で、保留から外す。
+    ///
+    /// 履歴にあるその Todo への古い操作は、消さずに残す。取り消すときは、見つからない Todo を飛ばす
+    /// （`apply`）ので、Todo は戻らず、ほかの Todo にも影響しない（履歴は1段分進む）。
+    func permanentlyDelete(ids: some Collection<Todo.ID>) {
+        let before = todos.count
+        todos.removeAll { $0.isArchived && ids.contains($0.id) }
+        guard todos.count != before else { return }
+        let removedPending = pendingToggles.keys.filter { id in !todos.contains { $0.id == id } }
+        for id in removedPending { pendingToggles.removeValue(forKey: id) }
+        if !removedPending.isEmpty { restartGraceTimer() }
+        save()
+    }
+
     /// 取り消しの名前。複数件のときは「3件の削除」のように件数を付ける。
     private static func countedName(_ name: String, count: Int) -> String {
         count > 1 ? "\(count)件の\(name)" : name

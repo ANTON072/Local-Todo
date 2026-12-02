@@ -30,6 +30,12 @@ struct TodoSelection: Equatable {
         ids.count == 1 ? ids.first : nil
     }
 
+    /// 右クリックした行に対する操作の対象。選択の中の行なら選択全体、選択の外の行ならその1件だけ
+    /// （Finder と同じ）。選択は変えない。
+    func contextMenuTargets(rightClicked id: Todo.ID) -> Set<Todo.ID> {
+        ids.contains(id) ? ids : [id]
+    }
+
     /// ⌘O で開くタイトルのリンク。選択が1件で、その Todo に開けるリンクがあるときだけ
     /// （複数件のときに、いくつものタブが一斉に開かないように）。
     func openableTitleURL(in store: TodoStore) -> URL? {
@@ -54,5 +60,18 @@ struct ListState: Equatable {
         guard newKind != kind else { return }
         kind = newKind
         selection.clear()
+    }
+}
+
+/// 完全削除の確認ダイアログの本文と、右クリックのメニューの文言。
+enum PermanentDeleteConfirmation {
+    static func message(count: Int) -> String {
+        count == 1
+            ? "この Todo を完全に削除します。元に戻せません。"
+            : "\(count) 件を完全に削除します。元に戻せません。"
+    }
+
+    static func menuTitle(count: Int) -> String {
+        count > 1 ? "選択した \(count) 件を完全に削除" : "完全に削除"
     }
 }
