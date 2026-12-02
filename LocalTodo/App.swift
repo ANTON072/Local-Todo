@@ -8,6 +8,7 @@ struct LocalTodoApp: App {
     @AppStorage(DetailPane.storageKey) private var showsDetailPane = true
     @AppStorage(Appearance.storageKey) private var storedAppearance = ""
     @FocusedValue(\.selectedTitleLink) private var selectedTitleLink
+    @FocusedValue(\.listCommands) private var listCommands
 
     init() {
         let directory: URL
@@ -48,7 +49,11 @@ struct LocalTodoApp: App {
                 .keyboardShortcut("z", modifiers: [.command, .shift])
                 .disabled(!canRedo)
             }
-            CommandGroup(after: .newItem) {
+            CommandGroup(replacing: .newItem) {
+                // アーカイブには入力欄がないので、Inbox に切り替えてから入力欄へ移る（ContentView が受ける）
+                Button("新規 Todo") { listCommands?.newTodo() }
+                    .keyboardShortcut("n", modifiers: .command)
+                    .disabled(listCommands == nil)
                 // 選んだ行にタイトルのリンクがあるときだけ押せる（ContentView が選択に合わせて渡す）
                 Button("タイトルのリンクを開く") {
                     if let selectedTitleLink { NSWorkspace.shared.open(selectedTitleLink) }
@@ -57,6 +62,12 @@ struct LocalTodoApp: App {
                 .disabled(selectedTitleLink == nil)
             }
             CommandGroup(after: .sidebar) {
+                Button("Inbox") { listCommands?.show(.inbox) }
+                    .keyboardShortcut("1", modifiers: .command)
+                    .disabled(listCommands == nil)
+                Button("アーカイブ") { listCommands?.show(.archive) }
+                    .keyboardShortcut("2", modifiers: .command)
+                    .disabled(listCommands == nil)
                 Button(showsDetailPane ? "詳細ペインを隠す" : "詳細ペインを表示") {
                     showsDetailPane.toggle()
                 }
@@ -125,6 +136,23 @@ extension FocusedValues {
     }
 }
 
+/// 一覧への操作（⌘N・⌘1／⌘2）。メニューから、ContentView が持つ画面の状態へ届ける。
+struct ListCommands {
+    let newTodo: () -> Void
+    let show: (TodoListKind) -> Void
+}
+
+private struct ListCommandsKey: FocusedValueKey {
+    typealias Value = ListCommands
+}
+
+extension FocusedValues {
+    fileprivate var listCommands: ListCommands? {
+        get { self[ListCommandsKey.self] }
+        set { self[ListCommandsKey.self] = newValue }
+    }
+}
+
 enum DetailPane {
     /// 詳細ペインの表示／非表示を `@AppStorage` で保つキー。初めて起動したときは表示する。
     static let storageKey = "showsDetailPane"
@@ -143,11 +171,30 @@ private struct ContentView: View {
     /// 選んでいた画面と Inbox の並び順。文字列で保存し、読めない値は既定値（Inbox・期限日順）にする。
     @AppStorage(ViewState.listKindKey) private var storedListKind = ""
     @AppStorage(ViewState.sortOrderKey) private var storedSortOrder = ""
-    @State private var selection: Todo.ID?
+    @State private var selection: Set<Todo.ID> = []
+    /// 増えるたびに新規入力欄へ移る（⌘N）。
+    @State private var newTodoRequest = 0
     @AppStorage(DetailPane.storageKey) private var showsDetailPane = true
 
     private var selectedTitleLink: URL? {
-        store.todos.first { $0.id == selection }?.openableTitleURL
+        TodoSelection(selection).openableTitleURL(in: store)
+    }
+
+    private var listCommands: ListCommands {
+        ListCommands(
+            newTodo: {
+                var state = ListState(kind: listKind.wrappedValue, selection: TodoSelection(selection))
+                state.beginNewTodo()
+                listKind.wrappedValue = state.kind
+                selection = state.selection.ids
+                newTodoRequest += 1
+            },
+            show: { kind in
+                var state = ListState(kind: listKind.wrappedValue, selection: TodoSelection(selection))
+                state.switchTo(kind)
+                listKind.wrappedValue = state.kind
+                selection = state.selection.ids
+            })
     }
 
     private var listKind: Binding<TodoListKind> {
@@ -171,14 +218,16 @@ private struct ContentView: View {
         } detail: {
             TodoListView(
                 store: store, undoRouter: undoRouter, kind: listKind.wrappedValue,
-                sortOrder: sortOrder.wrappedValue, selection: $selection
+                sortOrder: sortOrder.wrappedValue, selection: $selection,
+                focusNewTodoRequest: newTodoRequest
             )
             .inspector(isPresented: $showsDetailPane) {
                 Group {
-                    if let selection {
+                    // 詳細ペインは、選択が1件のときだけ出す（0件と複数件はプレースホルダー）
+                    if let id = TodoSelection(selection).detailTodoID {
                         // 選択が変わるたびに作り直し、打ちかけのタイトルを元の Todo に確定させる
-                        TodoDetailView(store: store, todoID: selection)
-                            .id(selection)
+                        TodoDetailView(store: store, todoID: id)
+                            .id(id)
                     } else {
                         DetailPlaceholder()
                     }
@@ -209,6 +258,7 @@ private struct ContentView: View {
             }
         }
         .focusedSceneValue(\.selectedTitleLink, selectedTitleLink)
+        .focusedSceneValue(\.listCommands, listCommands)
         .frame(minWidth: 800, minHeight: 500)
         // フォーカスの場所が変わったことを、⌘Z をどこへ渡すかの判断に反映する
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didUpdateNotification)) { _ in
