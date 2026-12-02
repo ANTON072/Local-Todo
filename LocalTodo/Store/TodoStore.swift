@@ -432,6 +432,22 @@ final class TodoStore {
         recordUndo(Self.countedName("削除", count: mutations.count), mutations)
     }
 
+    /// アーカイブの Todo を完全に取り除く（元に戻せない）。取り消しの履歴には載せない。
+    /// Inbox の Todo と、見つからない ID は取り除かない。1件も対象がなければ何もしない。
+    /// 保留中（アーカイブで「戻す」のチェックを入れて、猶予が終わっていないもの）も対象で、保留から外す。
+    ///
+    /// 履歴にあるその Todo への古い操作は、消さずに残す。取り消すときは、見つからない Todo を飛ばす
+    /// （`apply`）ので、Todo は戻らず、ほかの Todo にも影響しない（履歴は1段分進む）。
+    func permanentlyDelete(ids: some Collection<Todo.ID>) {
+        let before = todos.count
+        todos.removeAll { $0.isArchived && ids.contains($0.id) }
+        guard todos.count != before else { return }
+        let removedPending = pendingToggles.keys.filter { id in !todos.contains { $0.id == id } }
+        for id in removedPending { pendingToggles.removeValue(forKey: id) }
+        if !removedPending.isEmpty { restartGraceTimer() }
+        save()
+    }
+
     /// 取り消しの名前。複数件のときは「3件の削除」のように件数を付ける。
     private static func countedName(_ name: String, count: Int) -> String {
         count > 1 ? "\(count)件の\(name)" : name
@@ -574,23 +590,39 @@ final class TodoStore {
 
     /// 変更を当てる。Todo を取り除くときは、そのときの Todo（取り消しの履歴に載らない更新を含む）を
     /// 取っておき、次に登録する取り消し・やり直しに使えるよう、作り直した変更を返す。
+    ///
+    /// 当てられなかった変更（Todo が完全削除で消えているなど）は、返す変更に含めない。含めると、
+    /// 反対向きの操作で、消えたはずの Todo が戻ってしまう（追加を取り消せずに飛ばしたあと、やり直しで追加される）。
     @discardableResult
     private func apply(_ mutations: [Mutation], forward: Bool) -> [Mutation] {
         var result = mutations
+        var skipped: Set<Int> = []
         // 取り消しは、行ったのと逆の順に当てる
         for position in forward ? Array(mutations.indices) : mutations.indices.reversed() {
             switch (mutations[position], forward) {
             case (.add(let todo, let index), true), (.delete(let todo, let index), false):
-                guard !todos.contains(where: { $0.id == todo.id }) else { continue }
+                guard !todos.contains(where: { $0.id == todo.id }) else {
+                    skipped.insert(position)
+                    continue
+                }
                 todos.insert(todo, at: min(index, todos.count))
             case (.add(let todo, _), false):
-                guard let index = remove(id: todo.id) else { continue }
+                guard let index = remove(id: todo.id) else {
+                    skipped.insert(position)
+                    continue
+                }
                 result[position] = .add(index.todo, at: index.position)
             case (.delete(let todo, _), true):
-                guard let index = remove(id: todo.id) else { continue }
+                guard let index = remove(id: todo.id) else {
+                    skipped.insert(position)
+                    continue
+                }
                 result[position] = .delete(index.todo, at: index.position)
             case (.edit(let before, let after), _):
-                guard let index = todos.firstIndex(where: { $0.id == before.id }) else { continue }
+                guard let index = todos.firstIndex(where: { $0.id == before.id }) else {
+                    skipped.insert(position)
+                    continue
+                }
                 let (from, to) = forward ? (before, after) : (after, before)
                 todos[index] = todos[index].applying(to, changedFrom: from)
                 if from.completedAt != to.completedAt { pendingToggles.removeValue(forKey: before.id) }
@@ -598,7 +630,7 @@ final class TodoStore {
         }
         restartGraceTimer()
         save()
-        return result
+        return result.enumerated().filter { !skipped.contains($0.offset) }.map(\.element)
     }
 
     /// 取り除いた Todo と、取り除いた位置。保留中なら保留から外す。なければ nil。

@@ -15,6 +15,8 @@ struct TodoListView: View {
     @State private var inputText = ""
     @FocusState private var isInputFocused: Bool
     @FocusState private var isListFocused: Bool
+    /// 完全削除の確認を出している Todo。nil なら確認は出していない（確認のあいだも選択は変えない）。
+    @State private var pendingPermanentDeletion: Set<Todo.ID>?
     /// 畳んでいる見出し。`DueHeading` の文字列をカンマでつないで保存し、次の起動でも保つ。
     @AppStorage("collapsedDueHeadings") private var collapsedRaw = ""
 
@@ -23,6 +25,8 @@ struct TodoListView: View {
             if kind.showsNewTodoField {
                 newTodoField
                     .padding(12)
+            } else {
+                emptyArchiveBar
             }
             List(selection: $selection) {
                 if showsHeadings {
@@ -46,11 +50,17 @@ struct TodoListView: View {
             // 入力欄にフォーカスがあるときは、入力欄の標準の ⌘⌫（行頭まで消す）のままにするため、一覧のキー入力で受ける
             // `.onKeyPress(.delete)` は ⌘⌫ で呼ばれないので、すべてのキーを受けて、届いた文字（⌫）で確かめる
             .onKeyPress(phases: .down) { press in
-                guard press.characters == Self.deleteCharacter, press.modifiers.contains(.command), kind == .inbox,
+                guard press.characters == Self.deleteCharacter, press.modifiers.contains(.command),
                     !selection.isEmpty
                 else { return .ignored }
-                store.delete(ids: selection)
-                selection = []
+                switch kind {
+                case .inbox:
+                    store.delete(ids: selection)
+                    selection = []
+                case .archive:
+                    // 元に戻せないので、確認してから消す
+                    pendingPermanentDeletion = selection
+                }
                 return .handled
             }
             // ⌘A は見えている行だけを選ぶ（畳んだ見出しの中の行は選ばない）。入力欄では標準の全選択のままにするため、
@@ -70,6 +80,22 @@ struct TodoListView: View {
             }
         }
         .navigationTitle(kind.title)
+        .confirmationDialog(
+            PermanentDeleteConfirmation.message(count: pendingPermanentDeletion?.count ?? 0),
+            isPresented: Binding(
+                get: { pendingPermanentDeletion != nil },
+                set: { if !$0 { pendingPermanentDeletion = nil } }),
+            titleVisibility: .visible
+        ) {
+            Button("完全に削除", role: .destructive) {
+                if let ids = pendingPermanentDeletion { store.permanentlyDelete(ids: ids) }
+                pendingPermanentDeletion = nil
+                selection = []
+            }
+            // Return だけで消えないよう、キャンセルを既定のボタンにする
+            Button("キャンセル", role: .cancel) { pendingPermanentDeletion = nil }
+                .keyboardShortcut(.defaultAction)
+        }
         .onChange(of: kind) {
             selection = []
         }
@@ -103,6 +129,19 @@ struct TodoListView: View {
         // 新規入力欄が空でフォーカスされているあいだ、⌘Z は TodoStore の取り消しに渡す（UndoRouter）
         .onChange(of: isInputFocused) { updateRouter() }
         .onChange(of: inputText) { updateRouter() }
+    }
+
+    /// アーカイブの上に置く、全件を完全削除するボタン。0件のときは押せなくする（場所を動かさないため）。
+    private var emptyArchiveBar: some View {
+        HStack {
+            Spacer()
+            Button("アーカイブを空にする", role: .destructive) {
+                pendingPermanentDeletion = Set(store.archivedTodos.map(\.id))
+            }
+            .disabled(store.archivedTodos.isEmpty)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
     }
 
     /// ⌫ のキーで届く文字。
@@ -145,9 +184,17 @@ struct TodoListView: View {
             }
         )
         .contextMenu {
-            // 右クリックした行だけを削除する（選択は変えない）
-            if kind == .inbox {
-                Button("削除", role: .destructive) { store.delete(id: todo.id) }
+            // 選択の中の行なら選択全体、外の行ならその1件だけが対象（選択は変えない）
+            let targets = TodoSelection(selection).contextMenuTargets(rightClicked: todo.id)
+            switch kind {
+            case .inbox:
+                Button(targets.count > 1 ? "選択した \(targets.count) 件を削除" : "削除", role: .destructive) {
+                    store.delete(ids: targets)
+                }
+            case .archive:
+                Button(PermanentDeleteConfirmation.menuTitle(count: targets.count), role: .destructive) {
+                    pendingPermanentDeletion = targets
+                }
             }
         }
     }
