@@ -3,7 +3,7 @@ import Foundation
 /// 一覧を絞る条件。条件どうしは AND。空の条件は「その条件では絞らない」。
 struct TodoFilter: Equatable {
     /// フィルタの条件の1つ「期限の範囲」。Inbox だけで使う。
-    /// 4つは互いに重ならない（今週は、今日と期限切れを含まない）。
+    /// 今週は、今日を含む週の日曜から土曜まで。過ぎた日も入るので、期限切れ・今日と重なる。
     enum DueRange: String, CaseIterable {
         case overdue
         case today
@@ -29,27 +29,31 @@ struct TodoFilter: Equatable {
             Set(storedValue.split(separator: ",").compactMap { DueRange(rawValue: String($0)) })
         }
 
-        /// 今週に入る日数。明日から数えて、今日+7日まで。
-        static let thisWeekDays = 7
-
         func contains(_ dueDate: CalendarDay?, now: Date, calendar: Calendar) -> Bool {
             guard let dueDate else { return self == .noDueDate }
             let today = CalendarDay(now, calendar: calendar)
             switch self {
             case .overdue: return dueDate < today
             case .today: return dueDate == today
-            case .thisWeek: return today < dueDate && dueDate <= Self.lastDayOfThisWeek(from: today, calendar: calendar)
+            case .thisWeek:
+                let week = Self.thisWeek(of: today, calendar: calendar)
+                return week.start <= dueDate && dueDate <= week.end
             case .noDueDate: return false
             }
         }
 
-        /// 今週の最後の日（今日+7日）。月や年をまたぐので、日付の計算はカレンダーに任せる。
-        private static func lastDayOfThisWeek(from today: CalendarDay, calendar: Calendar) -> CalendarDay {
+        /// 今日を含む週の、日曜と土曜。月や年をまたぐので、日付の計算はカレンダーに任せる。
+        /// 週の始まりは、地域の設定によらず日曜にする。
+        private static func thisWeek(of today: CalendarDay, calendar: Calendar) -> (
+            start: CalendarDay, end: CalendarDay
+        ) {
             var gregorian = Calendar(identifier: .gregorian)
             gregorian.timeZone = calendar.timeZone
-            let start = today.date(calendar: calendar)
-            let last = gregorian.date(byAdding: .day, value: thisWeekDays, to: start) ?? start
-            return CalendarDay(last, calendar: calendar)
+            let todayStart = today.date(calendar: calendar)
+            let daysSinceSunday = gregorian.component(.weekday, from: todayStart) - 1
+            let sunday = gregorian.date(byAdding: .day, value: -daysSinceSunday, to: todayStart) ?? todayStart
+            let saturday = gregorian.date(byAdding: .day, value: 6, to: sunday) ?? sunday
+            return (CalendarDay(sunday, calendar: calendar), CalendarDay(saturday, calendar: calendar))
         }
     }
 

@@ -3,7 +3,7 @@ import XCTest
 @testable import LocalTodo
 
 /// フィルタ（期限の範囲とキーワード）のテスト。
-/// 「今日」は 2026/11/26（木）12:00 の Asia/Tokyo。今週は 11/27 から 12/3 まで。
+/// 「今日」は 2026/11/26（木）12:00 の Asia/Tokyo。今週は日曜 11/22 から土曜 11/28 まで。
 @MainActor
 final class FilterTests: XCTestCase {
     private var directory: URL!
@@ -58,37 +58,71 @@ final class FilterTests: XCTestCase {
         XCTAssertFalse(matches(filter, try todo(due: (2026, 11, 25))))
     }
 
-    // MARK: - 今週の境界（Issue のケース）
+    // MARK: - 今週の境界（今日を含む週の日曜から土曜まで）
 
-    func testThisWeekIncludesTomorrow() throws {
-        XCTAssertTrue(matches(TodoFilter(dueRanges: [.thisWeek]), try todo(due: (2026, 11, 27))))
+    func testThisWeekIncludesSunday() throws {
+        XCTAssertTrue(matches(TodoFilter(dueRanges: [.thisWeek]), try todo(due: (2026, 11, 22))))
     }
 
-    func testThisWeekIncludesTodayPlusSevenAcrossMonthEnd() throws {
-        XCTAssertTrue(matches(TodoFilter(dueRanges: [.thisWeek]), try todo(due: (2026, 12, 3))))
+    func testThisWeekIncludesSaturday() throws {
+        XCTAssertTrue(matches(TodoFilter(dueRanges: [.thisWeek]), try todo(due: (2026, 11, 28))))
     }
 
-    func testThisWeekExcludesToday() throws {
-        XCTAssertFalse(matches(TodoFilter(dueRanges: [.thisWeek]), try todo(due: (2026, 11, 26))))
-    }
-
-    func testThisWeekExcludesTodayPlusEight() throws {
-        XCTAssertFalse(matches(TodoFilter(dueRanges: [.thisWeek]), try todo(due: (2026, 12, 4))))
-    }
-
-    func testThisWeekExcludesYesterdayAndNoDueDate() throws {
+    func testThisWeekIncludesTodayAndPastDaysOfTheWeek() throws {
         let filter = TodoFilter(dueRanges: [.thisWeek])
 
-        XCTAssertFalse(matches(filter, try todo(due: (2026, 11, 25))))
-        XCTAssertFalse(matches(filter, try todo(due: nil)))
+        XCTAssertTrue(matches(filter, try todo(due: (2026, 11, 26))))
+        XCTAssertTrue(matches(filter, try todo(due: (2026, 11, 25))))
     }
 
-    /// 日付が変わる 0:00 ちょうどで、今日が1日進む（今週の範囲も1日ずれる）。
-    func testThisWeekFollowsTodayAtMidnight() throws {
+    func testThisWeekExcludesPreviousSaturdayAndNextSunday() throws {
         let filter = TodoFilter(dueRanges: [.thisWeek])
-        let target = try todo(due: (2026, 11, 27))
-        let justBeforeMidnight = try date(2026, 11, 26, 23, 59)
-        let midnight = try date(2026, 11, 27, 0, 0)
+
+        XCTAssertFalse(matches(filter, try todo(due: (2026, 11, 21))))
+        XCTAssertFalse(matches(filter, try todo(due: (2026, 11, 29))))
+    }
+
+    func testThisWeekExcludesNoDueDate() throws {
+        XCTAssertFalse(matches(TodoFilter(dueRanges: [.thisWeek]), try todo(due: nil)))
+    }
+
+    /// 日曜が週の始まり。日曜に今週が切り替わる。
+    func testThisWeekOnSundayStartsThatDay() throws {
+        let filter = TodoFilter(dueRanges: [.thisWeek])
+        let sunday = try date(2026, 11, 29, 12, 0)
+
+        XCTAssertTrue(filter.matches(try todo(due: (2026, 11, 29)), now: sunday, calendar: calendar))
+        XCTAssertTrue(filter.matches(try todo(due: (2026, 12, 5)), now: sunday, calendar: calendar))
+        XCTAssertFalse(filter.matches(try todo(due: (2026, 11, 28)), now: sunday, calendar: calendar))
+    }
+
+    /// 土曜が週の終わり。今日が土曜でも、その週の日曜から土曜までが今週になる。
+    func testThisWeekOnSaturdayCoversWholeWeek() throws {
+        let filter = TodoFilter(dueRanges: [.thisWeek])
+        let saturday = try date(2026, 11, 28, 12, 0)
+
+        XCTAssertTrue(filter.matches(try todo(due: (2026, 11, 22)), now: saturday, calendar: calendar))
+        XCTAssertTrue(filter.matches(try todo(due: (2026, 11, 28)), now: saturday, calendar: calendar))
+        XCTAssertFalse(filter.matches(try todo(due: (2026, 11, 29)), now: saturday, calendar: calendar))
+    }
+
+    /// 週が月をまたぐ（11/29 日〜12/5 土）。
+    func testThisWeekAcrossMonthEnd() throws {
+        let filter = TodoFilter(dueRanges: [.thisWeek])
+        let tuesday = try date(2026, 12, 1, 12, 0)
+
+        XCTAssertTrue(filter.matches(try todo(due: (2026, 11, 29)), now: tuesday, calendar: calendar))
+        XCTAssertTrue(filter.matches(try todo(due: (2026, 12, 5)), now: tuesday, calendar: calendar))
+        XCTAssertFalse(filter.matches(try todo(due: (2026, 11, 28)), now: tuesday, calendar: calendar))
+        XCTAssertFalse(filter.matches(try todo(due: (2026, 12, 6)), now: tuesday, calendar: calendar))
+    }
+
+    /// 土曜の 23:59 から日曜の 0:00 になると、今週が次の週に切り替わる。
+    func testThisWeekSwitchesAtSundayMidnight() throws {
+        let filter = TodoFilter(dueRanges: [.thisWeek])
+        let target = try todo(due: (2026, 11, 28))
+        let justBeforeMidnight = try date(2026, 11, 28, 23, 59)
+        let midnight = try date(2026, 11, 29, 0, 0)
 
         XCTAssertTrue(filter.matches(target, now: justBeforeMidnight, calendar: calendar))
         XCTAssertFalse(filter.matches(target, now: midnight, calendar: calendar))
@@ -100,8 +134,9 @@ final class FilterTests: XCTestCase {
         let filter = TodoFilter(dueRanges: [.today, .thisWeek])
 
         XCTAssertTrue(matches(filter, try todo(due: (2026, 11, 26))))
-        XCTAssertTrue(matches(filter, try todo(due: (2026, 11, 30))))
-        XCTAssertFalse(matches(filter, try todo(due: (2026, 11, 25))))
+        XCTAssertTrue(matches(filter, try todo(due: (2026, 11, 28))))
+        XCTAssertFalse(matches(filter, try todo(due: (2026, 11, 21))))
+        XCTAssertFalse(matches(filter, try todo(due: (2026, 11, 29))))
         XCTAssertFalse(matches(filter, try todo(due: nil)))
     }
 
@@ -119,13 +154,13 @@ final class FilterTests: XCTestCase {
 
         XCTAssertTrue(matches(filter, try todo(due: (2026, 11, 25))))
         XCTAssertTrue(matches(filter, try todo(due: (2026, 11, 26))))
-        XCTAssertTrue(matches(filter, try todo(due: (2026, 12, 3))))
+        XCTAssertTrue(matches(filter, try todo(due: (2026, 11, 28))))
         XCTAssertTrue(matches(filter, try todo(due: nil)))
     }
 
-    /// 今週より先の期限は、どの範囲にも当てはまらない。
-    func testDueDateBeyondThisWeekMatchesNoSingleRange() throws {
-        let far = try todo(due: (2026, 12, 4))
+    /// 今週より後の期限は、どの範囲にも当てはまらない。
+    func testDueDateAfterThisWeekMatchesNoSingleRange() throws {
+        let far = try todo(due: (2026, 11, 29))
 
         for range in [TodoFilter.DueRange.overdue, .today, .thisWeek, .noDueDate] {
             XCTAssertFalse(matches(TodoFilter(dueRanges: [range]), far), "\(range)")
