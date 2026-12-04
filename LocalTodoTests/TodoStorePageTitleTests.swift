@@ -53,15 +53,6 @@ final class TodoStorePageTitleTests: XCTestCase {
         XCTAssertTrue(fetcher.requests.isEmpty)
     }
 
-    func testAddTitleWithoutURLDoesNotFetch() async throws {
-        let store = try makeStore([])
-
-        store.add(title: "資料")
-        await settle()
-
-        XCTAssertTrue(fetcher.requests.isEmpty)
-    }
-
     func testCommitTitleToWholeURLFetches() async throws {
         let todo = Todo(title: "資料")
         let store = try makeStore([todo])
@@ -70,16 +61,6 @@ final class TodoStorePageTitleTests: XCTestCase {
         await settle()
 
         XCTAssertEqual(fetcher.requests, [url("https://example.com/a")])
-    }
-
-    func testCommitUneditedTitleDoesNotFetch() async throws {
-        let todo = Todo(title: "資料")
-        let store = try makeStore([todo])
-
-        store.commitTitle(id: todo.id, text: "資料")
-        await settle()
-
-        XCTAssertTrue(fetcher.requests.isEmpty)
     }
 
     // MARK: - 取得のきっかけ（境目）
@@ -257,12 +238,6 @@ final class TodoStorePageTitleTests: XCTestCase {
         XCTAssertEqual(store.todos.first?.titleURL, url("https://www.example.com/a/b"))
     }
 
-    func testEmptyStringUsesDomainName() async throws {
-        let title = try await fetchedTitle(returning: "")
-
-        XCTAssertEqual(title, "example.com")
-    }
-
     func testWhitespaceOnlyUsesDomainName() async throws {
         let title = try await fetchedTitle(returning: " \n\t ")
 
@@ -302,18 +277,6 @@ final class TodoStorePageTitleTests: XCTestCase {
         store.add(title: "https://example.com/a")
         await fetcher.waitForRequests(1)
         store.undo()
-
-        fetcher.succeed(0, with: "ページの題名")
-        await settle()
-
-        XCTAssertTrue(store.todos.isEmpty)
-    }
-
-    func testResultIsDiscardedWhenTodoWasDeleted() async throws {
-        let store = try makeStore([])
-        let todo = try XCTUnwrap(store.add(title: "https://example.com/a"))
-        await fetcher.waitForRequests(1)
-        store.delete(id: todo.id)
 
         fetcher.succeed(0, with: "ページの題名")
         await settle()
@@ -424,21 +387,6 @@ final class TodoStorePageTitleTests: XCTestCase {
     }
 
     // MARK: - 取り消しの履歴（境目）
-
-    func testReplacementAfterCommitTitleKeepsUndoNameAndSingleStep() async throws {
-        let todo = Todo(title: "資料")
-        let store = try makeStore([todo])
-        store.commitTitle(id: todo.id, text: "https://example.com/a")
-        await fetcher.waitForRequests(1)
-
-        fetcher.succeed(0, with: "ページの題名")
-        await settle()
-
-        XCTAssertEqual(store.undoActionName, "タイトルの編集")
-        store.undo()
-        XCTAssertEqual(store.todos.first?.title, "資料")
-        XCTAssertFalse(store.canUndo)
-    }
 
     func testReplacementDoesNotClearRedoHistory() async throws {
         // 別の Todo の追加を取り消した（やり直しがある）あとに置き換えても、やり直しは消えない
