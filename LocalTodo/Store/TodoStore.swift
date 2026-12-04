@@ -28,6 +28,10 @@ final class TodoStore {
     /// 確定するまで `completedAt` と一覧は変えず、見た目だけを切り替える。
     private(set) var pendingToggles: [Todo.ID: Date] = [:]
 
+    /// 完了の確定、Inbox に戻す、削除で一覧が変わったことをビューに知らせる。
+    /// 取り消し・やり直しも含む。追加や編集、フィルタの変更には反応しない。
+    private(set) var listMembershipRevision = 0
+
     /// 保留を確定するまでの猶予。最後の操作から数える。
     static let graceInterval: TimeInterval = 3
 
@@ -624,6 +628,7 @@ final class TodoStore {
             mutations.append(.delete(removed, at: index))
         }
         if changedPending { restartGraceTimer() }
+        listMembershipRevision += 1
         save()
         recordUndo(Self.countedName("削除", count: mutations.count), mutations)
     }
@@ -641,6 +646,7 @@ final class TodoStore {
         let removedPending = pendingToggles.keys.filter { id in !todos.contains { $0.id == id } }
         for id in removedPending { pendingToggles.removeValue(forKey: id) }
         if !removedPending.isEmpty { restartGraceTimer() }
+        listMembershipRevision += 1
         save()
     }
 
@@ -722,6 +728,7 @@ final class TodoStore {
         pendingToggles = [:]
         save()
         if !mutations.isEmpty {
+            listMembershipRevision += 1
             recordUndo(
                 Self.completionActionName(completes: completes, restores: restores, count: mutations.count),
                 mutations)
@@ -747,6 +754,14 @@ final class TodoStore {
         case delete(Todo, at: Int)
         /// 変わった項目だけを当てる（あとから別の項目を直していても、その直しを巻き込まない）。
         case edit(before: Todo, after: Todo)
+
+        var changesListMembership: Bool {
+            switch self {
+            case .add: false
+            case .delete: true
+            case .edit(let before, let after): before.isArchived != after.isArchived
+            }
+        }
     }
 
     /// 直前の操作を取り消す。保留中のものがあれば、先に確定する（いま押した完了をすぐ取り消せるように）。
@@ -826,7 +841,9 @@ final class TodoStore {
         }
         restartGraceTimer()
         save()
-        return result.enumerated().filter { !skipped.contains($0.offset) }.map(\.element)
+        let applied = result.enumerated().filter { !skipped.contains($0.offset) }.map(\.element)
+        if applied.contains(where: \.changesListMembership) { listMembershipRevision += 1 }
+        return applied
     }
 
     /// 取り除いた Todo と、取り除いた位置。保留中なら保留から外す。なければ nil。
