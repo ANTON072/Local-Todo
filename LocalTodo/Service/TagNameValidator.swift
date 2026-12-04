@@ -28,12 +28,12 @@ enum TagNameValidator {
     /// （`TagParser.parseList` と同じ規則）。
     static func validate(_ input: String, current: String) -> Result {
         var name = input.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let first = name.first, first == "#" || first == "＃" { name.removeFirst() }
+        if let first = name.first, TagParser.isTagMark(first) { name.removeFirst() }
         if name.isEmpty { return .invalid(.empty) }
         if name.unicodeScalars.contains(where: { CharacterSet.whitespacesAndNewlines.contains($0) }) {
             return .invalid(.containsWhitespace)
         }
-        if name.contains(where: { $0 == "#" || $0 == "＃" }) { return .invalid(.containsHash) }
+        if name.contains(where: TagParser.isTagMark) { return .invalid(.containsHash) }
         return name == current ? .unchanged : .valid(name)
     }
 }

@@ -52,8 +52,9 @@ enum TagCompletion {
     static func candidates(
         for word: Word, in text: String, allTags: [String], ownedTags: [String] = []
     ) -> [String] {
-        let typed = TagParser.parse(text).names.enumerated().compactMap { index, name -> String? in
-            TagParser.parse(text).ranges[index].location == word.range.location ? nil : name
+        let parsed = TagParser.parse(text)
+        let typed = parsed.names.enumerated().compactMap { index, name -> String? in
+            parsed.ranges[index].location == word.range.location ? nil : name
         }
         let folded = TagParser.foldASCIICase(word.query)
         var unique: [String] = []
