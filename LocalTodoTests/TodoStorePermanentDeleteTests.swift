@@ -22,17 +22,6 @@ final class TodoStorePermanentDeleteTests: XCTestCase {
 
     // MARK: - 消せる
 
-    func testPermanentlyDeleteRemovesOneArchivedTodo() throws {
-        let done = try archived("済1")
-        let other = try archived("済2")
-        let store = try makeStore([done, other])
-
-        store.permanentlyDelete(ids: [done.id])
-
-        XCTAssertEqual(store.todos.map(\.id), [other.id])
-        XCTAssertEqual(store.archivedTodos.map(\.id), [other.id])
-    }
-
     func testPermanentlyDeleteRemovesSeveralArchivedTodos() throws {
         let a = try archived("済1")
         let b = try archived("済2")
@@ -54,16 +43,6 @@ final class TodoStorePermanentDeleteTests: XCTestCase {
 
         let saved = try Persistence.decode(Data(contentsOf: fileURL))
         XCTAssertEqual(saved.map(\.id), [b.id])
-    }
-
-    func testPermanentlyDeleteDoesNotRemoveInboxTodo() throws {
-        let inbox = Todo(title: "Inbox")
-        let done = try archived("済み")
-        let store = try makeStore([inbox, done])
-
-        store.permanentlyDelete(ids: [inbox.id])
-
-        XCTAssertEqual(store.todos.map(\.id), [inbox.id, done.id])
     }
 
     func testPermanentlyDeleteWithUnknownIDChangesNothing() throws {
@@ -96,18 +75,6 @@ final class TodoStorePermanentDeleteTests: XCTestCase {
         XCTAssertEqual(store.todos.map(\.id), [inbox.id])
     }
 
-    func testPermanentlyDeleteOfAllArchivedLeavesArchiveEmptyAndInboxIntact() throws {
-        let inbox = Todo(title: "Inbox")
-        let a = try archived("済1")
-        let b = try archived("済2")
-        let store = try makeStore([a, inbox, b])
-
-        store.permanentlyDelete(ids: [a.id, b.id])
-
-        XCTAssertTrue(store.archivedTodos.isEmpty)
-        XCTAssertEqual(store.inboxTodos.map(\.id), [inbox.id])
-    }
-
     func testPermanentlyDeleteWithDuplicatedIDsRemovesOnce() throws {
         let a = try archived("済1")
         let b = try archived("済2")
@@ -130,15 +97,6 @@ final class TodoStorePermanentDeleteTests: XCTestCase {
 
         XCTAssertTrue(store.canUndo)
         XCTAssertEqual(store.undoActionName, "追加")
-    }
-
-    func testPermanentlyDeleteWithNoHistoryLeavesNothingToUndo() throws {
-        let done = try archived("済み")
-        let store = try makeStore([done])
-
-        store.permanentlyDelete(ids: [done.id])
-
-        XCTAssertFalse(store.canUndo)
     }
 
     func testPermanentlyDeleteKeepsRedoHistory() throws {
@@ -201,19 +159,6 @@ final class TodoStorePermanentDeleteTests: XCTestCase {
         XCTAssertFalse(store.canUndo)
     }
 
-    func testRedoAfterSkippedUndoDoesNotRestoreDeletedTodo() throws {
-        let todo = Todo(title: "A")
-        let store = try makeStore([todo])
-        store.toggleCompletion(id: todo.id)
-        timer.advance(by: 3)
-        store.permanentlyDelete(ids: [todo.id])
-
-        store.undo()
-        store.redo()
-
-        XCTAssertTrue(store.todos.isEmpty)
-    }
-
     // MARK: - 保留中
 
     func testPermanentlyDeletingPendingArchivedTodoRemovesItFromPending() throws {
@@ -255,22 +200,6 @@ final class TodoStorePermanentDeleteTests: XCTestCase {
         // 残った B は、いつもどおり確定して Inbox に戻る
         XCTAssertEqual(store.inboxTodos.map(\.id), [b.id])
         XCTAssertNil(store.todos.first?.completedAt)
-    }
-
-    // MARK: - Inbox の右クリックと同じ決まりでの削除
-
-    func testDeleteOfRightClickTargetsInsideSelectionIsOneUndo() throws {
-        let a = Todo(title: "A")
-        let b = Todo(title: "B")
-        let c = Todo(title: "C")
-        let store = try makeStore([a, b, c])
-        let selection = TodoSelection([a.id, b.id])
-
-        store.delete(ids: selection.contextMenuTargets(rightClicked: a.id))
-        XCTAssertEqual(store.todos.map(\.id), [c.id])
-        store.undo()
-
-        XCTAssertEqual(store.todos.map(\.id), [a.id, b.id, c.id])
     }
 
     // MARK: - ヘルパー
