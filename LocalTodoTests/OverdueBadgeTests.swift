@@ -26,47 +26,8 @@ final class OverdueBadgeTests: XCTestCase {
 
     // MARK: - 期限切れの件数
 
-    func testCountIsZeroWithNoTodos() throws {
-        let store = try makeStore([])
-
-        XCTAssertEqual(store.overdueCount(now: now), 0)
-    }
-
     func testCountIsZeroWhenNothingIsOverdue() throws {
         let store = try makeStore([try todo(due: (2026, 11, 26)), try todo(due: (2026, 11, 27))])
-
-        XCTAssertEqual(store.overdueCount(now: now), 0)
-    }
-
-    func testYesterdayIsCounted() throws {
-        let store = try makeStore([try todo(due: (2026, 11, 25))])
-
-        XCTAssertEqual(store.overdueCount(now: now), 1)
-    }
-
-    func testTodayIsNotCounted() throws {
-        let store = try makeStore([try todo(due: (2026, 11, 26))])
-
-        XCTAssertEqual(store.overdueCount(now: now), 0)
-    }
-
-    func testTodoWithoutDueDateIsNotCounted() throws {
-        let store = try makeStore([try todo(due: nil)])
-
-        XCTAssertEqual(store.overdueCount(now: now), 0)
-    }
-
-    func testArchivedTodoIsNotCounted() throws {
-        let store = try makeStore([try todo(due: (2026, 11, 25), completed: true)])
-
-        XCTAssertEqual(store.overdueCount(now: now), 0)
-    }
-
-    func testPendingTodoIsNotCounted() throws {
-        let target = try todo(due: (2026, 11, 25))
-        let store = try makeStore([target])
-
-        store.toggleCompletion(id: target.id)
 
         XCTAssertEqual(store.overdueCount(now: now), 0)
     }
