@@ -100,7 +100,7 @@ enum TagParser {
             .map { String(String.UnicodeScalarView($0)) }
     }
 
-    private static func isTagMark(_ character: Character) -> Bool {
+    static func isTagMark(_ character: Character) -> Bool {
         character == "#" || character == "＃"
     }
 
