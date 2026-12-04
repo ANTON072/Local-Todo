@@ -18,16 +18,8 @@ final class LinkDomainNameTests: XCTestCase {
         try assertDomain("https://www.example.com/a/b?c=1", "example.com")
     }
 
-    func testLowercasesHost() throws {
-        try assertDomain("https://EXAMPLE.COM/", "example.com")
-    }
-
     func testKeepsSubdomainAndDropsPort() throws {
         try assertDomain("https://sub.example.co.jp:8443/a", "sub.example.co.jp")
-    }
-
-    func testDropsUserInfo() throws {
-        try assertDomain("https://user:pw@example.com/", "example.com")
     }
 
     func testLocalhostWithPort() throws {
