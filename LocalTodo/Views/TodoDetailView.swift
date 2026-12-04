@@ -58,8 +58,7 @@ private struct TodoForm: View {
             field("タグ") { TagEditor(store: store, undoRouter: undoRouter, todo: todo) }
             field("タイトルのリンク") { linkField }
             field("期限日") { DueDateField(store: store, todo: todo) }
-            field("追加リンク") { ExtraLinksField(store: store, todo: todo) }
-            field("ディスクリプション", fillsHeight: true) { descriptionField }
+            field("メモ", fillsHeight: true) { memoField }
         }
         .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -162,8 +161,8 @@ private struct TodoForm: View {
         }
     }
 
-    private var descriptionField: some View {
-        DescriptionTextView(text: todo.descriptionText, onChange: updateDescription)
+    private var memoField: some View {
+        MemoTextView(text: todo.memoText, onChange: updateMemo)
             .padding(4)
             .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
             .overlay {
@@ -171,8 +170,8 @@ private struct TodoForm: View {
                     .strokeBorder(Color(nsColor: .separatorColor), lineWidth: 1)
             }
             .overlay(alignment: .topLeading) {
-                if todo.descriptionText.isEmpty {
-                    Text("ディスクリプションを追加")
+                if todo.memoText.isEmpty {
+                    Text("メモを追加")
                         .foregroundStyle(.tertiary)
                         .padding(.horizontal, 9)
                         .padding(.vertical, 4)
@@ -182,9 +181,9 @@ private struct TodoForm: View {
     }
 
     /// 1文字打つたびに store へ入れる。手は加えない。ファイルへの書き込みは store が待ってまとめる。
-    private func updateDescription(_ newValue: String) {
+    private func updateMemo(_ newValue: String) {
         var updated = todo
-        updated.descriptionText = newValue
+        updated.memoText = newValue
         // 打鍵は入力欄の標準の取り消しに任せ、取り消しの履歴には載せない
         store.update(updated, registersUndo: false)
     }

@@ -2,7 +2,7 @@ import XCTest
 
 @testable import LocalTodo
 
-/// 詳細ペインの編集に使う `TodoStore` の操作（タイトルの確定と、ディスクリプションの更新）のテスト。
+/// 詳細ペインの編集に使う `TodoStore` の操作（タイトルの確定と、メモの更新）のテスト。
 @MainActor
 final class TodoDetailEditingTests: XCTestCase {
     private var directory: URL!
@@ -134,7 +134,7 @@ final class TodoDetailEditingTests: XCTestCase {
 
     func testCommitTitleKeepsOtherFieldsOfTodo() throws {
         let original = Todo(
-            title: "牛乳を買う", descriptionText: "2本", tags: ["買い物"],
+            title: "牛乳を買う", memoText: "2本", tags: ["買い物"],
             createdAt: try date(2026, 11, 24, 10, 0, 0))
         try writeFile([original])
         let store = makeStore()
@@ -182,38 +182,38 @@ final class TodoDetailEditingTests: XCTestCase {
         XCTAssertEqual(shown, "豆乳を買う")
     }
 
-    // MARK: - ディスクリプション
+    // MARK: - メモ
 
     func testUpdateKeepsDescriptionTextAsIs() throws {
         let store = makeStore()
         var todo = try XCTUnwrap(store.add(title: "牛乳を買う"))
 
-        todo.descriptionText = "1行目\n\n  3行目  "
+        todo.memoText = "1行目\n\n  3行目  "
         store.update(todo)
 
-        XCTAssertEqual(store.todos.first?.descriptionText, "1行目\n\n  3行目  ")
+        XCTAssertEqual(store.todos.first?.memoText, "1行目\n\n  3行目  ")
     }
 
     func testUpdateKeepsOnlyWhitespaceDescription() throws {
         let store = makeStore()
         var todo = try XCTUnwrap(store.add(title: "牛乳を買う"))
 
-        todo.descriptionText = " \n "
+        todo.memoText = " \n "
         store.update(todo)
 
-        XCTAssertEqual(store.todos.first?.descriptionText, " \n ")
+        XCTAssertEqual(store.todos.first?.memoText, " \n ")
     }
 
     func testUpdateCanClearDescription() throws {
         let store = makeStore()
         var todo = try XCTUnwrap(store.add(title: "牛乳を買う"))
-        todo.descriptionText = "メモ"
+        todo.memoText = "メモ"
         store.update(todo)
 
-        todo.descriptionText = ""
+        todo.memoText = ""
         store.update(todo)
 
-        XCTAssertEqual(store.todos.first?.descriptionText, "")
+        XCTAssertEqual(store.todos.first?.memoText, "")
     }
 
     func testUpdateDescriptionOfArchivedTodoKeepsCompletedAt() throws {
@@ -223,10 +223,10 @@ final class TodoDetailEditingTests: XCTestCase {
         try writeFile([archived])
         let store = makeStore()
 
-        archived.descriptionText = "あとから足した説明"
+        archived.memoText = "あとから足した説明"
         store.update(archived)
 
-        XCTAssertEqual(store.archivedTodos.first?.descriptionText, "あとから足した説明")
+        XCTAssertEqual(store.archivedTodos.first?.memoText, "あとから足した説明")
         XCTAssertEqual(store.archivedTodos.first?.completedAt, completedAt)
     }
 
@@ -235,12 +235,12 @@ final class TodoDetailEditingTests: XCTestCase {
         var todo = try XCTUnwrap(store.add(title: "牛乳を買う"))
         waitForScheduledSave()
 
-        todo.descriptionText = "1行目\n\n  3行目  "
+        todo.memoText = "1行目\n\n  3行目  "
         store.update(todo)
 
         waitForScheduledSave()
         let saved = try Persistence.decode(Data(contentsOf: fileURL))
-        XCTAssertEqual(saved.first?.descriptionText, "1行目\n\n  3行目  ")
+        XCTAssertEqual(saved.first?.memoText, "1行目\n\n  3行目  ")
     }
 
     // MARK: - ヘルパー

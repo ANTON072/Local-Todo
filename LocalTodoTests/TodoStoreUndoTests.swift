@@ -199,11 +199,11 @@ final class TodoStoreUndoTests: XCTestCase {
         let a = Todo(title: "A")
         let store = try makeStore([a])
         var edited = a
-        edited.descriptionText = "あ"
+        edited.memoText = "あ"
 
         store.update(edited, registersUndo: false)
 
-        XCTAssertEqual(store.todos.first?.descriptionText, "あ")
+        XCTAssertEqual(store.todos.first?.memoText, "あ")
         XCTAssertFalse(store.canUndo)
     }
 
@@ -222,7 +222,7 @@ final class TodoStoreUndoTests: XCTestCase {
         let store = try makeStore([a])
         var edited = a
         edited.title = "A 改"
-        edited.descriptionText = "あ"
+        edited.memoText = "あ"
 
         store.commitTitle(id: a.id, text: "A 改")
         store.update(edited, registersUndo: false)
@@ -522,13 +522,13 @@ final class TodoStoreUndoTests: XCTestCase {
         let store = try makeStore([])
         let added = try XCTUnwrap(store.add(title: "A"))
         var typed = added
-        typed.descriptionText = "あとから打った説明"
+        typed.memoText = "あとから打った説明"
         store.update(typed, registersUndo: false)
 
         store.undo()
         store.redo()
 
-        XCTAssertEqual(store.todos.first?.descriptionText, "あとから打った説明")
+        XCTAssertEqual(store.todos.first?.memoText, "あとから打った説明")
     }
 
     func testUndoDeleteKeepsEditsMadeBetweenUndoAndRedo() throws {
@@ -537,13 +537,13 @@ final class TodoStoreUndoTests: XCTestCase {
         store.delete(id: a.id)
         store.undo()
         var typed = a
-        typed.descriptionText = "戻したあとに打った説明"
+        typed.memoText = "戻したあとに打った説明"
         store.update(typed, registersUndo: false)
 
         store.redo()
         store.undo()
 
-        XCTAssertEqual(store.todos.first?.descriptionText, "戻したあとに打った説明")
+        XCTAssertEqual(store.todos.first?.memoText, "戻したあとに打った説明")
     }
 
     func testPendingActionNameIsEmptyWithoutPending() throws {

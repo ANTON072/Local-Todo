@@ -4,8 +4,7 @@ struct Todo: Codable, Identifiable, Hashable {
     let id: UUID
     var title: String
     var titleURL: URL?
-    var links: [TodoLink]
-    var descriptionText: String
+    var memoText: String
     /// 期限日。年月日だけで、時刻は持たない（docs/adr/0008-due-date-without-time.md）。
     var dueDate: CalendarDay?
     var tags: [String]
@@ -16,8 +15,7 @@ struct Todo: Codable, Identifiable, Hashable {
         id: UUID = UUID(),
         title: String,
         titleURL: URL? = nil,
-        links: [TodoLink] = [],
-        descriptionText: String = "",
+        memoText: String = "",
         dueDate: CalendarDay? = nil,
         tags: [String] = [],
         createdAt: Date = .now,
@@ -26,8 +24,7 @@ struct Todo: Codable, Identifiable, Hashable {
         self.id = id
         self.title = title
         self.titleURL = titleURL
-        self.links = links
-        self.descriptionText = descriptionText
+        self.memoText = memoText
         self.dueDate = dueDate
         self.tags = tags
         self.createdAt = createdAt
@@ -40,38 +37,10 @@ struct Todo: Codable, Identifiable, Hashable {
         var result = self
         if target.title != base.title { result.title = target.title }
         if target.titleURL != base.titleURL { result.titleURL = target.titleURL }
-        if target.links != base.links {
-            result.links = Self.applyingLinks(to: result.links, target: target.links, changedFrom: base.links)
-        }
-        if target.descriptionText != base.descriptionText { result.descriptionText = target.descriptionText }
+        if target.memoText != base.memoText { result.memoText = target.memoText }
         if target.dueDate != base.dueDate { result.dueDate = target.dueDate }
         if target.tags != base.tags { result.tags = target.tags }
         if target.completedAt != base.completedAt { result.completedAt = target.completedAt }
-        return result
-    }
-
-    /// `base` から `target` で変わった追加リンク（足した・外した・表示名を変えた）だけを `links` に当てる。
-    /// 配列ごと置き換えると、あとから取得したほかの追加リンクの表示名を、取得前の値に戻してしまうため。
-    /// 外した追加リンクは、`target` での位置（配列より後ろなら末尾）に戻す。
-    private static func applyingLinks(
-        to links: [TodoLink], target: [TodoLink], changedFrom base: [TodoLink]
-    ) -> [TodoLink] {
-        var result = links
-        let baseByID = Dictionary(base.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let targetIDs = Set(target.map(\.id))
-        // 外された追加リンクを取り除く
-        result.removeAll { link in baseByID[link.id] != nil && !targetIDs.contains(link.id) }
-        for (position, link) in target.enumerated() {
-            if let existing = result.firstIndex(where: { $0.id == link.id }) {
-                // 表示名が変わったものだけを当てる（URL は変えない）
-                if let before = baseByID[link.id], before.displayName != link.displayName {
-                    result[existing].displayName = link.displayName
-                }
-            } else {
-                // 足された追加リンク、または外されたあとで戻すもの
-                result.insert(link, at: min(position, result.count))
-            }
-        }
         return result
     }
 
@@ -105,8 +74,12 @@ struct Todo: Codable, Identifiable, Hashable {
 // 時刻を持っていたころの {"dateTime": "2026-11-25T06:00:00.000Z"} も読み、その日の日付にする。
 // 読み替えに使うタイムゾーンは `JSONDecoder.userInfo[.dueDateCalendar]`、なければこの Mac の設定。
 extension Todo {
+    // メモは、ディスクリプションと呼んでいたころの保存形式を保つため、JSON のキーは "descriptionText" のまま。
+    // 追加リンクを持っていたころの "links" は読み捨てる（次の保存で消える）。
     private enum CodingKeys: String, CodingKey {
-        case id, title, titleURL, links, descriptionText, dueDate, tags, createdAt, completedAt
+        case id, title, titleURL
+        case memoText = "descriptionText"
+        case dueDate, tags, createdAt, completedAt
     }
 
     private enum DueDateKeys: String, CodingKey {
@@ -119,8 +92,7 @@ extension Todo {
         id = try container.decode(UUID.self, forKey: .id)
         title = try container.decode(String.self, forKey: .title)
         titleURL = try container.decodeIfPresent(URL.self, forKey: .titleURL)
-        links = try container.decode([TodoLink].self, forKey: .links)
-        descriptionText = try container.decode(String.self, forKey: .descriptionText)
+        memoText = try container.decode(String.self, forKey: .memoText)
         tags = try container.decode([String].self, forKey: .tags)
         createdAt = try container.decode(Date.self, forKey: .createdAt)
         completedAt = try container.decodeIfPresent(Date.self, forKey: .completedAt)
@@ -148,8 +120,7 @@ extension Todo {
         try container.encode(id, forKey: .id)
         try container.encode(title, forKey: .title)
         try container.encodeIfPresent(titleURL, forKey: .titleURL)
-        try container.encode(links, forKey: .links)
-        try container.encode(descriptionText, forKey: .descriptionText)
+        try container.encode(memoText, forKey: .memoText)
         try container.encode(tags, forKey: .tags)
         try container.encode(createdAt, forKey: .createdAt)
         try container.encodeIfPresent(completedAt, forKey: .completedAt)
@@ -163,18 +134,6 @@ extension Todo {
 extension CodingUserInfoKey {
     /// 古い `{"dateTime": …}` の期限日を、どのタイムゾーンの日付にするか（`Calendar`）。
     static let dueDateCalendar = CodingUserInfoKey(rawValue: "dueDateCalendar")!
-}
-
-struct TodoLink: Codable, Identifiable, Hashable {
-    let id: UUID
-    var url: URL
-    var displayName: String
-
-    init(id: UUID = UUID(), url: URL, displayName: String) {
-        self.id = id
-        self.url = url
-        self.displayName = displayName
-    }
 }
 
 /// 年・月・日だけを持つ、暦の上の1日。

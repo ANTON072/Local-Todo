@@ -1,12 +1,12 @@
 import AppKit
 import SwiftUI
 
-/// ディスクリプションの入力欄。`TextEditor` の代わりに `NSTextView` を使う。
+/// メモの入力欄。`TextEditor` の代わりに `NSTextView` を使う。
 /// `TextEditor` は、編集中の文字の一部（URL）だけをクリックできるリンクにできないため。
 ///
 /// 書かれた `http(s)` の URL を、リンクの色と下線にする。装飾は表示だけで、保存するのは文字列だけ。
 /// URL は ⌘クリックでブラウザで開く。普通のクリックはカーソルを置くだけ。
-struct DescriptionTextView: NSViewRepresentable {
+struct MemoTextView: NSViewRepresentable {
     /// 表示する文字列。外から変わったとき（アプリ全体の取り消しなど）は、中身を差し替える。
     let text: String
     /// 打つたびに呼ぶ。

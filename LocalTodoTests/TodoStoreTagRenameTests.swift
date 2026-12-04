@@ -25,7 +25,7 @@ final class TodoStoreTagRenameTests: XCTestCase {
 
     func testRenameKeepsOtherFieldsOfTodo() throws {
         let a = Todo(
-            title: "企画書", titleURL: URL(string: "https://example.com"), descriptionText: "メモ",
+            title: "企画書", titleURL: URL(string: "https://example.com"), memoText: "メモ",
             tags: ["仕事"], createdAt: created)
         let archived = Todo(title: "c", tags: ["仕事"], createdAt: created, completedAt: completed)
         let store = try makeStore([a, archived])
@@ -277,7 +277,7 @@ final class TodoStoreTagRenameTests: XCTestCase {
 
     func testDeleteKeepsOtherFieldsOfTodo() throws {
         let a = Todo(
-            title: "企画書", titleURL: URL(string: "https://example.com"), descriptionText: "メモ",
+            title: "企画書", titleURL: URL(string: "https://example.com"), memoText: "メモ",
             tags: ["仕事", "急ぎ"], createdAt: created)
         let store = try makeStore([a])
 

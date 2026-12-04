@@ -687,7 +687,7 @@ final class FilterTests: XCTestCase {
         let dueDate = try due.map { CalendarDay(try date($0.0, $0.1, $0.2, 9, 0), calendar: calendar) }
         return Todo(
             title: title,
-            descriptionText: description,
+            memoText: description,
             dueDate: dueDate,
             tags: tags,
             createdAt: try date(2026, 11, 20, 9, 0),

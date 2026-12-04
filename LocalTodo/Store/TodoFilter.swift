@@ -133,11 +133,11 @@ struct TodoFilter: Equatable {
         tags.allSatisfy { selected in todo.tags.contains { TagParser.isSameTag($0, selected) } }
     }
 
-    /// タイトルとディスクリプションを合わせた文字の中に、どの語も含まれるか。タグは対象にしない。
+    /// タイトルとメモを合わせた文字の中に、どの語も含まれるか。タグは対象にしない。
     private func matchesKeyword(_ todo: Todo) -> Bool {
         let terms = Self.terms(of: keyword)
         guard !terms.isEmpty else { return true }
-        let text = Self.normalized(todo.title + "\n" + todo.descriptionText)
+        let text = Self.normalized(todo.title + "\n" + todo.memoText)
         return terms.allSatisfy { text.contains($0) }
     }
 
