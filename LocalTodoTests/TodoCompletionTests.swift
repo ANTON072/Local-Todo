@@ -6,13 +6,13 @@ import XCTest
 @MainActor
 final class TodoCompletionTests: XCTestCase {
     private var directory: URL!
-    private var timer: FakeTimer!
+    private var timer: FakeGraceTimer!
 
     override func setUpWithError() throws {
         directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("TodoCompletionTests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        timer = FakeTimer(start: try date(2026, 11, 26, 12, 0, 0))
+        timer = FakeGraceTimer(start: try date(2026, 11, 26, 12, 0, 0))
     }
 
     override func tearDownWithError() throws {
@@ -358,57 +358,5 @@ final class TodoCompletionTests: XCTestCase {
         return try XCTUnwrap(
             calendar.date(
                 from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute, second: second)))
-    }
-}
-
-/// 時間を進めたら動く偽のタイマー。`now` も同じ時間で進む。
-@MainActor
-private final class FakeTimer {
-    private struct Entry {
-        let id: Int
-        let fireAt: TimeInterval
-        let action: () -> Void
-    }
-
-    private let start: Date
-    private var elapsed: TimeInterval = 0
-    private var entries: [Entry] = []
-    private var nextID = 0
-    private(set) var lastDelay: TimeInterval?
-
-    init(start: Date) {
-        self.start = start
-    }
-
-    var now: Date {
-        start.addingTimeInterval(elapsed)
-    }
-
-    /// 予約されていて、まだ動いても取り消されてもいないものの数。
-    var activeCount: Int {
-        entries.count
-    }
-
-    func schedule(after delay: TimeInterval, _ action: @escaping () -> Void) -> () -> Void {
-        let id = nextID
-        nextID += 1
-        lastDelay = delay
-        entries.append(Entry(id: id, fireAt: elapsed + delay, action: action))
-        return { [weak self] in
-            MainActor.assumeIsolated {
-                self?.entries.removeAll { $0.id == id }
-            }
-        }
-    }
-
-    /// 時間を進め、期限が来たものを早い順に動かす。動かす間に増えたものも、期限が来ていれば動かす。
-    func advance(by seconds: TimeInterval) {
-        let target = elapsed + seconds
-        while let next = entries.filter({ $0.fireAt <= target + 1e-9 }).min(by: { $0.fireAt < $1.fireAt }) {
-            elapsed = max(elapsed, next.fireAt)
-            entries.removeAll { $0.id == next.id }
-            next.action()
-        }
-        elapsed = target
     }
 }

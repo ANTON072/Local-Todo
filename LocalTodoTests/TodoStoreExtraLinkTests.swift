@@ -7,13 +7,13 @@ import XCTest
 @MainActor
 final class TodoStoreExtraLinkTests: XCTestCase {
     private var directory: URL!
-    private var fetcher: ExtraLinkFakeFetcher!
+    private var fetcher: FakePageTitleFetcher!
 
     override func setUpWithError() throws {
         directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("TodoStoreExtraLinkTests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        fetcher = ExtraLinkFakeFetcher()
+        fetcher = FakePageTitleFetcher()
     }
 
     override func tearDownWithError() throws {
@@ -586,36 +586,5 @@ final class TodoStoreExtraLinkTests: XCTestCase {
             fetchPageTitle: { [fetcher] url in
                 try await fetcher!.fetch(url)
             })
-    }
-}
-
-/// ページタイトルの取得の偽物。要求を記録し、テストが好きなときに結果（成功・失敗）を返す。
-@MainActor
-private final class ExtraLinkFakeFetcher {
-    struct Failure: Error {}
-
-    private(set) var requests: [URL] = []
-    private var continuations: [CheckedContinuation<String, Error>] = []
-
-    func fetch(_ url: URL) async throws -> String {
-        try await withCheckedThrowingContinuation { continuation in
-            requests.append(url)
-            continuations.append(continuation)
-        }
-    }
-
-    func succeed(_ index: Int, with title: String) {
-        continuations[index].resume(returning: title)
-    }
-
-    func fail(_ index: Int) {
-        continuations[index].resume(throwing: Failure())
-    }
-
-    /// 要求が `count` 件になるまで待つ（最大およそ2秒）。
-    func waitForRequests(_ count: Int) async {
-        for _ in 0..<200 where requests.count < count {
-            try? await Task.sleep(nanoseconds: 10_000_000)
-        }
     }
 }
