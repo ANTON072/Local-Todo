@@ -190,8 +190,7 @@ final class TagEditorTests: XCTestCase {
         let remaining = store.commitTags(id: todo.id, text: "C# 仕事 ##a")
 
         XCTAssertEqual(store.todos.first?.tags, ["仕事"])
-        let words = remaining.split(whereSeparator: { $0.isWhitespace }).map(String.init)
-        XCTAssertEqual(words, ["C#", "##a"])
+        XCTAssertEqual(remaining, "C# ##a")
     }
 
     func testCommitDoesNotTouchOtherTodos() throws {
