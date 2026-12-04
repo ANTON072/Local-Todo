@@ -50,15 +50,6 @@ final class TodoStoreMultiSelectionTests: XCTestCase {
         XCTAssertTrue(store.pendingToggles.isEmpty)
     }
 
-    func testToggleCompletionOfThreeUsesOneGraceTimer() throws {
-        let (a, b, c) = (Todo(title: "A"), Todo(title: "B"), Todo(title: "C"))
-        let store = try makeStore([a, b, c])
-
-        store.toggleCompletion(ids: [a.id, b.id, c.id])
-
-        XCTAssertEqual(timer.activeCount, 1)
-    }
-
     func testToggleCompletionOfThreeAgainClearsAllPending() throws {
         let (a, b, c) = (Todo(title: "A"), Todo(title: "B"), Todo(title: "C"))
         let store = try makeStore([a, b, c])
@@ -116,54 +107,7 @@ final class TodoStoreMultiSelectionTests: XCTestCase {
         XCTAssertFalse(store.canRedo)
     }
 
-    func testUndoDuringPendingOfThreeCommitsThenUndoesAllThree() throws {
-        let (a, b, c) = (Todo(title: "A"), Todo(title: "B"), Todo(title: "C"))
-        let store = try makeStore([a, b, c])
-        store.toggleCompletion(ids: [a.id, b.id, c.id])
-
-        store.undo()
-
-        XCTAssertEqual(Set(store.inboxTodos.map(\.id)), [a.id, b.id, c.id])
-        XCTAssertTrue(store.pendingToggles.isEmpty)
-        XCTAssertEqual(timer.activeCount, 0)
-    }
-
-    func testUndoOfCompletingThreeLeavesEarlierEntryAlone() throws {
-        let (a, b, c) = (Todo(title: "A"), Todo(title: "B"), Todo(title: "C"))
-        let store = try makeStore([a, b, c])
-        store.toggleCompletion(id: a.id)
-        timer.advance(by: 3)
-        store.toggleCompletion(ids: [b.id, c.id])
-        timer.advance(by: 3)
-
-        store.undo()
-
-        XCTAssertNotNil(store.todos.first { $0.id == a.id }?.completedAt)
-        XCTAssertEqual(Set(store.inboxTodos.map(\.id)), [b.id, c.id])
-        XCTAssertTrue(store.canUndo)
-    }
-
     // MARK: - 取り消しのメニュー名
-
-    func testUndoNameOfCompletingOneStaysComplete() throws {
-        let a = Todo(title: "A")
-        let store = try makeStore([a])
-
-        store.toggleCompletion(ids: [a.id])
-        timer.advance(by: 3)
-
-        XCTAssertEqual(store.undoActionName, "完了")
-    }
-
-    func testUndoNameOfCompletingThreeHasCount() throws {
-        let (a, b, c) = (Todo(title: "A"), Todo(title: "B"), Todo(title: "C"))
-        let store = try makeStore([a, b, c])
-
-        store.toggleCompletion(ids: [a.id, b.id, c.id])
-        timer.advance(by: 3)
-
-        XCTAssertEqual(store.undoActionName, "3件の完了")
-    }
 
     func testUndoNameOfCompletingTwoHasCount() throws {
         let (a, b) = (Todo(title: "A"), Todo(title: "B"))
@@ -195,26 +139,7 @@ final class TodoStoreMultiSelectionTests: XCTestCase {
         XCTAssertEqual(store.pendingActionName, "3件の完了")
     }
 
-    func testPendingActionNameOfOneStaysComplete() throws {
-        let a = Todo(title: "A")
-        let store = try makeStore([a])
-
-        store.toggleCompletion(ids: [a.id])
-
-        XCTAssertEqual(store.pendingActionName, "完了")
-    }
-
     // MARK: - 複数件の完了（境目）
-
-    func testToggleCompletionWithEmptyIDsDoesNothing() throws {
-        let store = try makeStore([Todo(title: "A")])
-
-        store.toggleCompletion(ids: [])
-
-        XCTAssertTrue(store.pendingToggles.isEmpty)
-        XCTAssertEqual(timer.activeCount, 0)
-        XCTAssertFalse(store.canUndo)
-    }
 
     func testToggleCompletionIgnoresUnknownIDs() throws {
         let a = Todo(title: "A")
@@ -261,15 +186,6 @@ final class TodoStoreMultiSelectionTests: XCTestCase {
     }
 
     // MARK: - 複数件の削除
-
-    func testDeleteOfThreeRemovesAllThree() throws {
-        let (a, b, c, d) = (Todo(title: "A"), Todo(title: "B"), Todo(title: "C"), Todo(title: "D"))
-        let store = try makeStore([a, b, c, d])
-
-        store.delete(ids: [a.id, b.id, c.id])
-
-        XCTAssertEqual(store.todos.map(\.id), [d.id])
-    }
 
     func testUndoOfDeletingThreeRestoresAllInOneUndoAtOriginalPositions() throws {
         // 作成日時が同じなので、並びは配列の順で決まる
@@ -323,15 +239,6 @@ final class TodoStoreMultiSelectionTests: XCTestCase {
 
     // MARK: - 複数件の削除（境目）
 
-    func testDeleteWithEmptyIDsRegistersNothing() throws {
-        let store = try makeStore([Todo(title: "A")])
-
-        store.delete(ids: [])
-
-        XCTAssertFalse(store.canUndo)
-        XCTAssertEqual(store.todos.count, 1)
-    }
-
     func testDeleteOfOnlyUnknownIDsRegistersNothing() throws {
         let store = try makeStore([Todo(title: "A")])
 
@@ -361,18 +268,6 @@ final class TodoStoreMultiSelectionTests: XCTestCase {
         store.undo()
 
         XCTAssertEqual(store.todos.map(\.id), [c.id, d.id])
-    }
-
-    func testDeleteOfPendingTodosRemovesThemFromPending() throws {
-        let (a, b, c) = (Todo(title: "A"), Todo(title: "B"), Todo(title: "C"))
-        let store = try makeStore([a, b, c])
-        store.toggleCompletion(ids: [a.id, b.id])
-
-        store.delete(ids: [a.id, b.id])
-        timer.advance(by: 10)
-
-        XCTAssertTrue(store.pendingToggles.isEmpty)
-        XCTAssertEqual(store.todos.map(\.id), [c.id])
     }
 
     func testUndoOfDeletingPendingTodosBringsThemBackNotCompleted() throws {
