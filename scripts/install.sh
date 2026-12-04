@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Release ビルドして /Applications/LocalTodo.app に置く。
+# Release ビルドして ~/Applications/LocalTodo.app に置く。
+# /Applications は管理者でないと書けないので、ユーザーのフォルダに置く。
 # 使い方: scripts/install.sh（リポジトリのどこから実行してもよい）
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-dest="/Applications/LocalTodo.app"
+dest="${HOME}/Applications/LocalTodo.app"
 derived_data="build/install"
 built_app="${derived_data}/Build/Products/Release/LocalTodo.app"
 
@@ -41,6 +42,7 @@ if [ -e "$dest" ]; then
 		exit 1
 	fi
 fi
+mkdir -p "$(dirname "$dest")"
 ditto "$built_app" "$dest"
 
 echo "${dest} に配置しました。"
