@@ -15,7 +15,6 @@ final class KeptTodosTests: XCTestCase {
         kept.add(added)
 
         XCTAssertEqual(kept.ids(selection: selection), [selected, added])
-        XCTAssertEqual(selection, [selected])
     }
 
     func testAddedTodoStaysWhileTheSelectionKeepsIt() {

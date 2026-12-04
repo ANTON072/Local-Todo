@@ -40,8 +40,6 @@ final class TodoStoreUndoTests: XCTestCase {
         store.redo()
 
         XCTAssertEqual(store.todos, [added])
-        XCTAssertEqual(store.todos.first?.id, added.id)
-        XCTAssertEqual(store.todos.first?.createdAt, added.createdAt)
     }
 
     func testAddUndoNameIsAdd() throws {

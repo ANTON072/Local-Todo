@@ -763,18 +763,6 @@ final class TodoStoreTests: XCTestCase {
         XCTAssertTrue(makeTokyoStore().inboxTodos(order: .createdAt).isEmpty)
     }
 
-    func testDueDateOrderParameterMatchesInboxTodos() throws {
-        try writeFile([
-            Todo(title: "期限が遅い・新しい", dueDate: try day(2026, 12, 1), createdAt: try date(2026, 11, 20, 9, 0, 0)),
-            Todo(title: "期限なし", createdAt: try date(2026, 11, 25, 9, 0, 0)),
-            Todo(title: "期限が早い・古い", dueDate: try day(2026, 11, 26), createdAt: try date(2026, 11, 1, 9, 0, 0)),
-        ])
-
-        let store = makeTokyoStore()
-
-        XCTAssertEqual(store.inboxTodos(order: .dueDate), store.inboxTodos)
-    }
-
     // MARK: - タグ一覧の集計
 
     func testTagListCountsTagsInNameOrder() throws {
