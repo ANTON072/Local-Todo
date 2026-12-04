@@ -269,12 +269,11 @@ final class TodoStore {
         guard parsed.title != current || tags != todos[index].tags || link != todos[index].titleURL else {
             return current
         }
-        let before = todos[index]
-        todos[index].title = parsed.title
-        todos[index].tags = tags
-        todos[index].titleURL = link
-        save()
-        recordUndo("タイトルの編集", [.edit(before: before, after: todos[index])])
+        edit(at: index, "タイトルの編集") { todo in
+            todo.title = parsed.title
+            todo.tags = tags
+            todo.titleURL = link
+        }
         if parsed.isLinkWholeTitle { startFetchingTitle(id: id, url: link, title: parsed.title) }
         return parsed.title
     }
@@ -361,10 +360,7 @@ final class TodoStore {
             return current?.absoluteString ?? ""
         }
         guard new != current else { return current?.absoluteString ?? "" }
-        let before = todos[index]
-        todos[index].titleURL = new
-        save()
-        recordUndo(Self.titleLinkActionName, [.edit(before: before, after: todos[index])])
+        edit(at: index, Self.titleLinkActionName) { $0.titleURL = new }
         return new?.absoluteString ?? ""
     }
 
@@ -383,11 +379,8 @@ final class TodoStore {
         guard let index = todos.firstIndex(where: { $0.id == todoID }),
             let url = LinkTitleFetcher.parseLinkField(text)
         else { return false }
-        let before = todos[index]
         let link = TodoLink(url: url, displayName: LinkTitleFetcher.initialDisplayName(of: url))
-        todos[index].links.append(link)
-        save()
-        recordUndo(Self.addLinkActionName, [.edit(before: before, after: todos[index])])
+        edit(at: index, Self.addLinkActionName) { $0.links.append(link) }
         startFetchingLinkName(todoID: todoID, link: link)
         return true
     }
@@ -414,10 +407,7 @@ final class TodoStore {
             if !tags.contains(where: { TagParser.isSameTag($0, canonical) }) { tags.append(canonical) }
         }
         guard tags != todos[index].tags else { return parsed.rest }
-        let before = todos[index]
-        todos[index].tags = tags
-        save()
-        recordUndo(Self.addTagsActionName, [.edit(before: before, after: todos[index])])
+        edit(at: index, Self.addTagsActionName) { $0.tags = tags }
         return parsed.rest
     }
 
@@ -426,10 +416,9 @@ final class TodoStore {
         guard let index = todos.firstIndex(where: { $0.id == id }),
             todos[index].tags.contains(where: { TagParser.isSameTag($0, name) })
         else { return }
-        let before = todos[index]
-        todos[index].tags.removeAll { TagParser.isSameTag($0, name) }
-        save()
-        recordUndo(Self.removeTagActionName, [.edit(before: before, after: todos[index])])
+        edit(at: index, Self.removeTagActionName) { todo in
+            todo.tags.removeAll { TagParser.isSameTag($0, name) }
+        }
     }
 
     // MARK: - タグの名前の変更・統合・削除（サイドバーのタグ一覧）
@@ -516,10 +505,9 @@ final class TodoStore {
         guard let index = todos.firstIndex(where: { $0.id == todoID }),
             todos[index].links.contains(where: { $0.id == linkID })
         else { return }
-        let before = todos[index]
-        todos[index].links.removeAll { $0.id == linkID }
-        save()
-        recordUndo(Self.removeLinkActionName, [.edit(before: before, after: todos[index])])
+        edit(at: index, Self.removeLinkActionName) { todo in
+            todo.links.removeAll { $0.id == linkID }
+        }
     }
 
     /// 追加リンクの表示名を書き換える。前後の空白を除き、改行は半角スペースにする。
@@ -532,10 +520,7 @@ final class TodoStore {
         else { return "" }
         let current = todos[index].links[position].displayName
         guard let name = Self.normalizedTitle(text), name != current else { return current }
-        let before = todos[index]
-        todos[index].links[position].displayName = name
-        save()
-        recordUndo(Self.renameLinkActionName, [.edit(before: before, after: todos[index])])
+        edit(at: index, Self.renameLinkActionName) { $0.links[position].displayName = name }
         return name
     }
 
@@ -603,10 +588,7 @@ final class TodoStore {
     /// 変わらなければ（今と同じ日を選んだときなど）何もせず、取り消しの履歴にも載せない。
     private func setDueDate(id: Todo.ID, to dueDate: CalendarDay?) {
         guard let index = todos.firstIndex(where: { $0.id == id }), todos[index].dueDate != dueDate else { return }
-        let before = todos[index]
-        todos[index].dueDate = dueDate
-        save()
-        recordUndo(Self.dueDateActionName, [.edit(before: before, after: todos[index])])
+        edit(at: index, Self.dueDateActionName) { $0.dueDate = dueDate }
     }
 
     /// Inbox かアーカイブかを問わず1件を取り除く。見つからなければ何もしない。
@@ -774,6 +756,14 @@ final class TodoStore {
         guard undoManager.canRedo else { return }
         undoManager.redo()
         refreshUndoState()
+    }
+
+    /// `todos[index]` を `change` で書き換え、保存して、1件の編集として取り消しの履歴に載せる。
+    private func edit(at index: Int, _ name: String, _ change: (inout Todo) -> Void) {
+        let before = todos[index]
+        change(&todos[index])
+        save()
+        recordUndo(name, [.edit(before: before, after: todos[index])])
     }
 
     /// 操作を行ったあとに呼び、取り消しの履歴に載せる。
