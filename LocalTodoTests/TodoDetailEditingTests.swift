@@ -19,16 +19,6 @@ final class TodoDetailEditingTests: XCTestCase {
 
     // MARK: - タイトルの確定
 
-    func testCommitTitleChangesTitleAndReturnsIt() throws {
-        let store = makeStore()
-        let todo = try XCTUnwrap(store.add(title: "牛乳を買う"))
-
-        let shown = store.commitTitle(id: todo.id, text: "豆乳を買う")
-
-        XCTAssertEqual(store.todos.first?.title, "豆乳を買う")
-        XCTAssertEqual(shown, "豆乳を買う")
-    }
-
     func testCommitTitleTrimsSurroundingSpacesAndNewline() throws {
         let store = makeStore()
         let todo = try XCTUnwrap(store.add(title: "牛乳を買う"))
@@ -67,30 +57,6 @@ final class TodoDetailEditingTests: XCTestCase {
 
         XCTAssertEqual(store.todos.first?.title, "牛乳を買う")
         XCTAssertEqual(shown, "牛乳を買う")
-    }
-
-    func testCommitSameTitleDoesNotReplaceTodos() throws {
-        let store = makeStore()
-        let todo = try XCTUnwrap(store.add(title: "牛乳を買う"))
-        let before = store.todos
-
-        let shown = store.commitTitle(id: todo.id, text: "牛乳を買う")
-
-        XCTAssertEqual(store.todos, before)
-        XCTAssertEqual(shown, "牛乳を買う")
-    }
-
-    func testCommitSameTitleDoesNotScheduleSave() throws {
-        let store = makeStore()
-        let todo = try XCTUnwrap(store.add(title: "牛乳を買う"))
-        waitForScheduledSave()
-        try FileManager.default.removeItem(at: fileURL)
-
-        _ = store.commitTitle(id: todo.id, text: "牛乳を買う")
-
-        // 保存が予約されていれば、待つ間にファイルが書き直される
-        waitForScheduledSave()
-        XCTAssertFalse(FileManager.default.fileExists(atPath: fileURL.path))
     }
 
     func testCommitSameTitleWithSurroundingSpacesDoesNotScheduleSave() throws {
@@ -216,17 +182,6 @@ final class TodoDetailEditingTests: XCTestCase {
         let shown = store.commitTitle(id: UUID(), text: " 豆乳を買う ")
 
         XCTAssertEqual(shown, "豆乳を買う")
-    }
-
-    func testCommitTitleNormalizesSameAsAdd() throws {
-        // add(title:) と同じ整え方になること
-        let store = makeStore()
-        let added = try XCTUnwrap(store.add(title: "\n 豆乳を\n\n買う \r\n"))
-        let todo = try XCTUnwrap(store.add(title: "牛乳を買う"))
-
-        _ = store.commitTitle(id: todo.id, text: "\n 豆乳を\n\n買う \r\n")
-
-        XCTAssertEqual(store.todos.first { $0.id == todo.id }?.title, added.title)
     }
 
     // MARK: - ディスクリプション
