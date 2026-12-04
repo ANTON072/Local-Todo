@@ -132,8 +132,6 @@ final class TodoDetailEditingTests: XCTestCase {
         XCTAssertEqual(store.todos, before)
     }
 
-    // MARK: - タイトルの確定（境目）
-
     func testCommitTitleKeepsOtherFieldsOfTodo() throws {
         let original = Todo(
             title: "牛乳を買う", descriptionText: "2本", tags: ["買い物"],
