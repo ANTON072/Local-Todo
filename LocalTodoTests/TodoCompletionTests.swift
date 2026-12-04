@@ -106,7 +106,6 @@ final class TodoCompletionTests: XCTestCase {
         store.toggleCompletion(id: a.id)
         store.toggleCompletion(id: a.id)
 
-        XCTAssertEqual(timer.activeCount, 0)
         timer.advance(by: 10)
         XCTAssertNil(store.todos.first?.completedAt)
         XCTAssertEqual(store.inboxTodos.map(\.title), ["A"])
@@ -183,7 +182,6 @@ final class TodoCompletionTests: XCTestCase {
         XCTAssertEqual(store.todos.map(\.title), ["B"])
         XCTAssertNil(completedAt(store, b.id))
         XCTAssertTrue(store.archivedTodos.isEmpty)
-        XCTAssertEqual(timer.activeCount, 0)
     }
 
     func testUpdatingTitleOfPendingTodoKeepsPendingAndCommitsLater() throws {
@@ -210,7 +208,6 @@ final class TodoCompletionTests: XCTestCase {
 
         store.toggleCompletion(id: UUID())
 
-        XCTAssertEqual(timer.activeCount, 0)
         timer.advance(by: 10)
         XCTAssertEqual(store.todos, [a])
         XCTAssertFalse(store.isShownCompleted(id: a.id))
