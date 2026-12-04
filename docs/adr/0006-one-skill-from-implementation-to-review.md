@@ -5,7 +5,7 @@
 `make auto` のような全自動の実行は、一度作ってやめた。組織の設定による Claude Code の制限が厳しく、`make` や `git push` は確認が要り、画面なしの `claude -p` ではそれに答えられず拒否されるだけになる。スクリプトで人の手を離そうとしても、理想とする挙動には届かなかった。
 
 - **直したあとの確かめは、コメントごとの `make re-review` だけにする**：PR 全体をもう一度レビューすると、新しい指摘が出て終わらなくなるおそれがある。
-- **Issue を詰めたときのドキュメントは、その Issue の実装 PR に入れる**：grill-with-docs で書いた ADR・GLOSSARY.md・TODO.md の変更は、コミットせずに残しておく。implement-issue がブランチを切ったら、test-writer を呼ぶ前に、まずその変更をコミットする。test-writer の worktree はコミット済みの状態から切られるので、コミットしないと、決めたことが test-writer から見えない。
+- **Issue を詰めたときのドキュメントは、その Issue の実装 PR に入れる**：grill-with-docs で書いた ADR・GLOSSARY.md の変更は、コミットせずに残しておく。implement-issue がブランチを切ったら、test-writer を呼ぶ前に、まずその変更をコミットする。test-writer の worktree はコミット済みの状態から切られるので、コミットしないと、決めたことが test-writer から見えない。
 - **作業そのものがドキュメントだけで終わるものは、ドキュメントだけの PR で出してよい**：PRD の書き方の整理（#56）のように、関係のない Issue の実装 PR に混ぜると、レビューの範囲がぼやけ、実装のマージも待たされるため。
 
 ## Considered Options
