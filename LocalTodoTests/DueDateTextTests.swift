@@ -86,8 +86,6 @@ final class DueDateTextTests: XCTestCase {
         XCTAssertEqual(due.label, "2026/1/5")
     }
 
-    // MARK: - 詳細ペインの日付ボタンの書き方（境目）
-
     private func date(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minute: Int) throws -> Date {
         try XCTUnwrap(
             tokyo.date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute, second: 0)))
