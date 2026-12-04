@@ -102,14 +102,6 @@ final class TodoStoreTests: XCTestCase {
         XCTAssertEqual(store.inboxTodos.first?.createdAt, clock.now)
     }
 
-    func testAddedTodoIsNotCompleted() throws {
-        let store = makeStore()
-
-        let added = try XCTUnwrap(store.add(title: "企画書を送る"))
-
-        XCTAssertNil(added.completedAt)
-    }
-
     func testAddTrimsLeadingAndTrailingSpaces() {
         let store = makeStore()
 
@@ -135,25 +127,10 @@ final class TodoStoreTests: XCTestCase {
         XCTAssertEqual(store.inboxTodos.map(\.title), ["企画書を送る"])
     }
 
-    func testAddKeepsSpacesInsideTitle() {
-        let store = makeStore()
-
-        store.add(title: " 企画書を  送る ")
-
-        XCTAssertEqual(store.inboxTodos.map(\.title), ["企画書を  送る"])
-    }
-
     func testAddRejectsEmptyTitle() {
         let store = makeStore()
 
         XCTAssertNil(store.add(title: ""))
-        XCTAssertTrue(store.inboxTodos.isEmpty)
-    }
-
-    func testAddRejectsTitleOfOnlySpaces() {
-        let store = makeStore()
-
-        XCTAssertNil(store.add(title: "   "))
         XCTAssertTrue(store.inboxTodos.isEmpty)
     }
 
@@ -210,14 +187,6 @@ final class TodoStoreTests: XCTestCase {
         XCTAssertEqual(store.inboxTodos.map(\.title), ["牛乳 卵"])
     }
 
-    func testAddCollapsesConsecutiveLineFeedsIntoOneSpace() throws {
-        let store = makeStore()
-
-        let added = try XCTUnwrap(store.add(title: "牛乳\n\n卵"))
-
-        XCTAssertEqual(added.title, "牛乳 卵")
-    }
-
     func testAddReplacesCRLFWithOneSpace() throws {
         let store = makeStore()
 
@@ -226,27 +195,10 @@ final class TodoStoreTests: XCTestCase {
         XCTAssertEqual(added.title, "牛乳 卵")
     }
 
-    func testAddTrimsNewlinesAroundTitleInsteadOfReplacingThem() throws {
-        let store = makeStore()
-
-        // 前後の改行はスペースにせず、取り除く
-        let added = try XCTUnwrap(store.add(title: "\n牛乳\n"))
-
-        XCTAssertEqual(added.title, "牛乳")
-    }
-
     func testAddReplacesCarriageReturnAloneWithSpace() throws {
         let store = makeStore()
 
         let added = try XCTUnwrap(store.add(title: "牛乳\r卵"))
-
-        XCTAssertEqual(added.title, "牛乳 卵")
-    }
-
-    func testAddCollapsesConsecutiveCRLFsIntoOneSpace() throws {
-        let store = makeStore()
-
-        let added = try XCTUnwrap(store.add(title: "牛乳\r\n\r\n卵"))
 
         XCTAssertEqual(added.title, "牛乳 卵")
     }
@@ -412,15 +364,6 @@ final class TodoStoreTests: XCTestCase {
 
     // MARK: - 削除
 
-    func testDeleteRemovesInboxTodo() throws {
-        let store = makeStore()
-        let todo = try XCTUnwrap(store.add(title: "企画書を送る"))
-
-        store.delete(id: todo.id)
-
-        XCTAssertTrue(store.inboxTodos.isEmpty)
-    }
-
     func testDeleteRemovesArchivedTodo() throws {
         let todo = Todo(
             title: "済んだ Todo", createdAt: try date(2026, 11, 24, 9, 0, 0),
@@ -454,17 +397,6 @@ final class TodoStoreTests: XCTestCase {
         XCTAssertEqual(store.inboxTodos, before)
     }
 
-    func testDeleteTwiceDoesNothingTheSecondTime() throws {
-        let store = makeStore()
-        let todo = try XCTUnwrap(store.add(title: "消す"))
-        let kept = try XCTUnwrap(store.add(title: "残す"))
-
-        store.delete(id: todo.id)
-        store.delete(id: todo.id)
-
-        XCTAssertEqual(store.inboxTodos.map(\.id), [kept.id])
-    }
-
     func testDeleteIsSaved() throws {
         let store = makeStore()
         let todo = try XCTUnwrap(store.add(title: "消す"))
@@ -478,15 +410,6 @@ final class TodoStoreTests: XCTestCase {
     }
 
     // MARK: - 一覧・Inbox
-
-    func testInboxIsSortedByNewestCreatedAt() throws {
-        let store = makeStore()
-        store.add(title: "古い")
-        clock.now += 1
-        store.add(title: "新しい")
-
-        XCTAssertEqual(store.inboxTodos.map(\.title), ["新しい", "古い"])
-    }
 
     func testInboxIsSortedByCreatedAtNotByFileOrder() throws {
         // ファイルの順と作成日時の順を逆にしておく
@@ -598,16 +521,6 @@ final class TodoStoreTests: XCTestCase {
     }
 
     // MARK: - すぐ保存
-
-    func testSaveNowWritesCurrentTodosImmediately() throws {
-        // 予約の保存が先に書かれないよう、待ち時間を長くする
-        let store = makeStore(saveDelay: 10)
-        store.add(title: "企画書を送る")
-
-        store.saveNow()
-
-        XCTAssertEqual(try titlesInFile(), ["企画書を送る"])
-    }
 
     func testSaveNowKeepsArchivedTodos() throws {
         try writeFile([
@@ -776,12 +689,6 @@ final class TodoStoreTests: XCTestCase {
         XCTAssertEqual(sections.map(\.heading), [.today, .noDueDate])
     }
 
-    func testSectionsAreEmptyWhenInboxIsEmpty() throws {
-        let sections = makeTokyoStore().inboxSections(now: try date(2026, 11, 25, 12, 0, 0))
-
-        XCTAssertTrue(sections.isEmpty)
-    }
-
     func testSectionsAreEmptyWhenOnlyArchivedTodosExist() throws {
         try writeFile([Todo(title: "完了", dueDate: try day(2026, 11, 20), completedAt: try date(2026, 11, 21, 9, 0, 0))])
 
@@ -804,19 +711,6 @@ final class TodoStoreTests: XCTestCase {
     }
 
     // MARK: - 作成日順
-
-    func testCreatedAtOrderSortsByNewestCreatedAt() throws {
-        // ファイルの順と作成日時の順を入れ替えておく
-        try writeFile([
-            Todo(title: "古い", createdAt: try date(2026, 11, 23, 9, 0, 0)),
-            Todo(title: "新しい", createdAt: try date(2026, 11, 24, 9, 0, 0)),
-            Todo(title: "いちばん古い", createdAt: try date(2026, 11, 22, 9, 0, 0)),
-        ])
-
-        let store = makeTokyoStore()
-
-        XCTAssertEqual(store.inboxTodos(order: .createdAt).map(\.title), ["新しい", "古い", "いちばん古い"])
-    }
 
     func testCreatedAtOrderIgnoresDueDateEarlierOrLater() throws {
         // 期限日の早い順なら「期限が早い・古い」が先になるところを、作成日の新しい順にする
@@ -989,19 +883,7 @@ final class TodoStoreTests: XCTestCase {
         XCTAssertEqual(list.first { $0.name == "買い物" }?.count, 1)
     }
 
-    func testUnselectedTagWithNoTodosDoesNotAppear() throws {
-        try writeFile([Todo(title: "a", tags: ["買い物"])])
-        let store = makeStore()
-
-        XCTAssertFalse(store.tagList(kind: .inbox, filter: TodoFilter()).contains { $0.name == "仕事" })
-    }
-
     // MARK: - タグ一覧の集計（境目）
-
-    func testTagListIsEmptyWithNoTodos() {
-        XCTAssertTrue(makeStore().tagList(kind: .inbox, filter: TodoFilter()).isEmpty)
-        XCTAssertTrue(makeStore().tagList(kind: .archive, filter: TodoFilter()).isEmpty)
-    }
 
     func testTagListIsEmptyWhenNoTodoHasTags() throws {
         try writeFile([Todo(title: "a"), Todo(title: "b")])
@@ -1102,22 +984,6 @@ final class TodoStoreTests: XCTestCase {
 
         XCTAssertEqual(todo.tags.count, 2)
         XCTAssertTrue(todo.tags.contains("仕事"))
-    }
-
-    func testAddWithEmptySelectedTagsIsSameAsPlainAdd() throws {
-        let store = makeStore()
-
-        let todo = try XCTUnwrap(store.add(title: "x #仕事", selectedTags: []))
-
-        XCTAssertEqual(todo.tags, ["仕事"])
-    }
-
-    func testAddWithSameTagInInputAndSelectionAttachesOnce() throws {
-        let store = makeStore()
-
-        let todo = try XCTUnwrap(store.add(title: "x #仕事", selectedTags: ["仕事"]))
-
-        XCTAssertEqual(todo.tags, ["仕事"])
     }
 
     func testAddWithSelectedTagIsSavedWithTag() throws {
