@@ -43,9 +43,9 @@ macOS 14 以上の Mac が必要。
 
 ## 開発の進め方
 
-Issue 1件を、Claude Code と対話しながら次の順に進める。全自動では進めない（理由は docs/adr/0006-one-skill-from-implementation-to-review.md）。
+Codex または Claude Code で、Issue 1件ずつ次の順に進める（docs/adr/0006-one-skill-from-implementation-to-review.md）。Codex で実装やレビュー対応を進める場合は、別セッションを起動できるよう、ログイン済みの `codex` CLI を `PATH` に入れておく。
 
-1. **Issue を詰める**：`/grill-with-docs <Issue の URL>` で、Claude Code の質問に1問ずつ答える。決めたことは Issue の本文に反映される。ADR・GLOSSARY.md の変更はコミットされずに残り、次の実装の PR に入る。
+1. **Issue を詰める**：下の手順で公式プラグイン版の `grill-with-docs` を呼び出し、質問に答える。決めたことは Issue の本文に反映される。ADR・GLOSSARY.md の変更はコミットされずに残り、次の実装の PR に入る。
 2. **実装からレビュー対応まで**：「この Issue を実装して <Issue の URL>」と頼む。implement-issue スキルが、次の順に進める。途中で判断が要れば、その場で聞かれる。
    - ブランチを切る
    - テストを書く（実装とは別のエージェントが先に書く）
@@ -53,7 +53,7 @@ Issue 1件を、Claude Code と対話しながら次の順に進める。全自�
    - `make check`
    - PR を出す
    - Codex にレビューさせる（PR に `@codex review` と投稿し、`make wait-codex` でレビューがつくまで待つ）
-   - レビューコメントに1件ずつ対応する（直したあとの再レビューは手元の Claude Code）
+   - レビューコメントに1件ずつ対応する（直したあとの再レビューは、実装に使ったツールの別セッションで行う）
 3. **マージ**：PR の中身を見て、人がマージする。
 
 組織の設定で、`make` や `git push` を実行するたびに確認を求められる。その場で答える。
@@ -62,11 +62,22 @@ Issue 1件を、Claude Code と対話しながら次の順に進める。全自�
 
 ## スキル
 
+`grill-with-docs` は [Matt Pocock の公式プラグイン](https://github.com/mattpocock/skills#installation-30-second-setup)からインストールできる。
+
+```bash
+# Codex
+codex plugin marketplace add mattpocock/skills
+codex plugin add mattpocock-skills@mattpocock
+
+# Claude Code
+claude plugin install mattpocock-skills@claude-plugins-official
+```
+
 | スキル | 呼び方 | 内容 |
 |---|---|---|
-| grill-with-docs | `/grill-with-docs <Issue の URL>` | Issue を1問ずつ質問して詰め、決めたことを ADR・GLOSSARY.md に書く |
-| implement-issue | 「この Issue を実装して <URL>」 | ブランチを切るところから、PR を出し、レビューコメントに対応するところまで進める |
-| address-review-comment | 「このコメントを対応して <URL>」 | レビューコメント1件を、修正・再レビュー・push・resolve まで片づける |
+| grill-with-docs | Codex は `$mattpocock-skills:grill-with-docs <Issue の URL>`、Claude Code は `/mattpocock-skills:grill-with-docs <Issue の URL>` | Issue を質問で詰め、必要に応じて ADR・GLOSSARY.md に記録する |
+| implement-issue | Codex は `$implement-issue <Issue の URL>`。Claude Code では「この Issue を実装して <URL>」 | ブランチを切るところから、PR を出し、レビューコメントに対応するところまで進める |
+| address-review-comment | Codex は `$address-review-comment <コメントの URL>`。Claude Code では「このコメントに対応して <URL>」 | レビューコメント1件を、修正・再レビュー・push・resolve まで片づける |
 
 ## 開発で使うコマンド
 
@@ -78,7 +89,7 @@ Issue 1件を、Claude Code と対話しながら次の順に進める。全自�
 | `make test` | `LocalTodo.xcodeproj` を生成し直してから単体テストを実行する |
 | `make generate` | `project.yml` から `LocalTodo.xcodeproj` を生成する |
 | `make wait-codex PR=<PR>` | PR に `@codex review` と投稿したあと、Codex のレビューがつくまで待つ |
-| `make re-review COMMENT=<コメント>` | レビューコメント1件への修正を、手元の Claude Code に再レビューさせる |
+| `make re-review COMMENT=<コメント>` | レビューコメント1件への修正を、手元の Claude Code に再レビューさせる。Codex を使う場合は `REVIEWER=codex`、CLI の既定モデルを変更する場合は `LOCALTODO_CODEX_MODEL=<モデル名>` を付ける |
 
 ## データの場所とバックアップ
 
