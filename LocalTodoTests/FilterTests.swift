@@ -263,10 +263,7 @@ final class FilterTests: XCTestCase {
 
     /// 未知の値は、その部分だけ条件なしに戻す。知っている部分は残す。
     func testUnknownPartIsDroppedAndKnownPartIsKept() {
-        let stored = TodoFilter.DueRange.storedValue(of: [.today])
-        let mixed = stored + "," + "unknown"
-
-        XCTAssertEqual(TodoFilter.DueRange.set(storedValue: mixed), [.today])
+        XCTAssertEqual(TodoFilter.DueRange.set(storedValue: "today,unknown"), [.today])
     }
 
     // MARK: - TodoStore での絞り込み
