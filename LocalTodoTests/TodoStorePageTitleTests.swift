@@ -490,34 +490,3 @@ final class TodoStorePageTitleTests: XCTestCase {
             })
     }
 }
-
-/// ページタイトルの取得の偽物。要求を記録し、テストが好きなときに結果（成功・失敗）を返す。
-@MainActor
-private final class FakePageTitleFetcher {
-    struct Failure: Error {}
-
-    private(set) var requests: [URL] = []
-    private var continuations: [CheckedContinuation<String, Error>] = []
-
-    func fetch(_ url: URL) async throws -> String {
-        try await withCheckedThrowingContinuation { continuation in
-            requests.append(url)
-            continuations.append(continuation)
-        }
-    }
-
-    func succeed(_ index: Int, with title: String) {
-        continuations[index].resume(returning: title)
-    }
-
-    func fail(_ index: Int) {
-        continuations[index].resume(throwing: Failure())
-    }
-
-    /// 要求が `count` 件になるまで待つ（最大およそ2秒）。
-    func waitForRequests(_ count: Int) async {
-        for _ in 0..<200 where requests.count < count {
-            try? await Task.sleep(nanoseconds: 10_000_000)
-        }
-    }
-}
