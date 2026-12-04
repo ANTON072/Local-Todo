@@ -75,6 +75,10 @@ final class LinkTests: XCTestCase {
         assertExtract("http://a.com 資料", url: "http://a.com", title: "資料")
     }
 
+    func testMultipleSpacesAfterURLAreAllRemoved() {
+        assertExtract("資料 https://a.com    確認", url: "https://a.com", title: "資料 確認")
+    }
+
     func testNewlinesAfterURLAreAllRemoved() {
         assertExtract("資料 https://a.com\n\n確認", url: "https://a.com", title: "資料 確認")
     }
