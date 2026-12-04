@@ -8,7 +8,7 @@ final class TagNameValidatorTests: XCTestCase {
         TagNameValidator.validate(input, current: current)
     }
 
-    // MARK: - Issue のケース
+    // MARK: - タグの名前の判定
 
     func testPlainNameIsValid() {
         XCTAssertEqual(validate("読書"), .valid("読書"))

@@ -19,7 +19,7 @@ final class TodoCompletionTests: XCTestCase {
         try? FileManager.default.removeItem(at: directory)
     }
 
-    // MARK: - Inbox で完了にする（Issue のケース）
+    // MARK: - Inbox で完了にする
 
     func testCheckingShowsCompletedButKeepsCompletedAtNilAndStaysInInbox() throws {
         let a = Todo(title: "A")
@@ -151,7 +151,7 @@ final class TodoCompletionTests: XCTestCase {
         XCTAssertEqual(delay, 3, accuracy: 0.5)
     }
 
-    // MARK: - アーカイブでチェックを外す（Issue のケース）
+    // MARK: - アーカイブでチェックを外す
 
     func testUncheckingInArchiveShowsIncompleteButStaysInArchive() throws {
         let done = Todo(title: "済み", completedAt: try date(2026, 11, 25, 10, 0, 0))
@@ -194,7 +194,7 @@ final class TodoCompletionTests: XCTestCase {
         XCTAssertTrue(store.isShownCompleted(id: done.id))
     }
 
-    // MARK: - saveNow・delete・update・存在しない ID（Issue のケース）
+    // MARK: - saveNow・delete・update・存在しない ID
 
     func testSaveNowCommitsPendingBeforeWriting() throws {
         let a = Todo(title: "A")

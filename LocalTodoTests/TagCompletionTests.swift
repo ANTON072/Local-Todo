@@ -22,7 +22,7 @@ final class TagCompletionTests: XCTestCase {
             for: current, in: typed, allTags: all ?? existing, ownedTags: owned)
     }
 
-    // MARK: - 入力中の語（Issue のケース）
+    // MARK: - 入力中の語
 
     func testWordAtEnd() {
         let text = "企画書 #仕"
@@ -115,7 +115,7 @@ final class TagCompletionTests: XCTestCase {
         XCTAssertNil(word("", cursor: 0))
     }
 
-    // MARK: - 候補（Issue のケース）
+    // MARK: - 候補
 
     func testPrefixMatchSortedByName() {
         // 漢字の並びは環境のロケールで変わるので、順序は `localizedStandardCompare` と等しいことを確かめる
@@ -217,7 +217,7 @@ final class TagCompletionTests: XCTestCase {
         XCTAssertTrue(result.contains("仕入れ"))
     }
 
-    // MARK: - 置き換え（Issue のケース）
+    // MARK: - 置き換え
 
     func testReplaceAtEndAddsSpace() {
         let text = "企画書 #仕"

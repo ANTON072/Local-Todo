@@ -349,7 +349,7 @@ final class TodoStoreTests: XCTestCase {
         let store = makeStore()
         var todo = try XCTUnwrap(store.add(title: "企画書を送る"))
 
-        // 完了は #7 の専用の操作でする。編集では完了日時を変えない
+        // 完了は専用の操作でする。編集では完了日時を変えない
         todo.completedAt = try date(2026, 11, 25, 13, 0, 0)
         store.update(todo)
 
@@ -364,7 +364,7 @@ final class TodoStoreTests: XCTestCase {
         try writeFile([todo])
         let store = makeStore()
 
-        // 戻すは #7 の専用の操作でする。編集では完了日時を消さない
+        // 戻すは専用の操作でする。編集では完了日時を消さない
         todo.completedAt = nil
         store.update(todo)
 
@@ -885,7 +885,7 @@ final class TodoStoreTests: XCTestCase {
         XCTAssertEqual(store.inboxTodos(order: .dueDate), store.inboxTodos)
     }
 
-    // MARK: - タグ一覧の集計（Issue のケース）
+    // MARK: - タグ一覧の集計
 
     func testTagListCountsTagsInNameOrder() throws {
         try writeFile([
@@ -1044,7 +1044,7 @@ final class TodoStoreTests: XCTestCase {
         XCTAssertEqual(list.map(\.name), ["b", "c", "d"])
     }
 
-    // MARK: - 新規追加でのタグの自動付与（Issue のケース）
+    // MARK: - 新規追加でのタグの自動付与
 
     func testAddWithSelectedTagAttachesIt() throws {
         let store = makeStore()

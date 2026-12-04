@@ -17,7 +17,7 @@ final class TodoStoreTagTests: XCTestCase {
         try? FileManager.default.removeItem(at: directory)
     }
 
-    // MARK: - 追加（Issue のケース）
+    // MARK: - 追加
 
     func testAddMovesTagOutOfTitle() throws {
         let store = try makeStore([])
@@ -64,7 +64,7 @@ final class TodoStoreTagTests: XCTestCase {
         XCTAssertFalse(store.canUndo)
     }
 
-    // MARK: - 追加・書き方をそろえる（Issue のケース）
+    // MARK: - 追加・書き方をそろえる
 
     func testAddAlignsSpellingWithTagInInbox() throws {
         let store = try makeStore([Todo(title: "a", tags: ["Work"])])
@@ -147,7 +147,7 @@ final class TodoStoreTagTests: XCTestCase {
         XCTAssertTrue(store.todos.isEmpty)
     }
 
-    // MARK: - 追加の取り消し・やり直し（Issue のケース）
+    // MARK: - 追加の取り消し・やり直し
 
     func testUndoAddRemovesTodoAndRedoRestoresItWithTags() throws {
         let store = try makeStore([])
@@ -173,7 +173,7 @@ final class TodoStoreTagTests: XCTestCase {
         XCTAssertFalse(store.canUndo)
     }
 
-    // MARK: - 確定（Issue のケース）
+    // MARK: - 確定
 
     func testCommitTitleMovesTagIntoTagsAndKeepsTitle() throws {
         let todo = Todo(title: "企画書")

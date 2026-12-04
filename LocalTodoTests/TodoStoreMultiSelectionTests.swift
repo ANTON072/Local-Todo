@@ -21,7 +21,7 @@ final class TodoStoreMultiSelectionTests: XCTestCase {
         try? FileManager.default.removeItem(at: directory)
     }
 
-    // MARK: - 複数件の完了（Issue のケース）
+    // MARK: - 複数件の完了
 
     func testToggleCompletionOfThreeMakesAllPendingAtOnce() throws {
         let (a, b, c) = (Todo(title: "A"), Todo(title: "B"), Todo(title: "C"))
@@ -87,7 +87,7 @@ final class TodoStoreMultiSelectionTests: XCTestCase {
         XCTAssertEqual(Set(store.inboxTodos.map(\.id)), [a.id, b.id, c.id])
     }
 
-    // MARK: - 複数件の完了の取り消し・やり直し（Issue のケース）
+    // MARK: - 複数件の完了の取り消し・やり直し
 
     func testUndoOfCompletingThreeRestoresAllInOneUndo() throws {
         let (a, b, c) = (Todo(title: "A"), Todo(title: "B"), Todo(title: "C"))
@@ -143,7 +143,7 @@ final class TodoStoreMultiSelectionTests: XCTestCase {
         XCTAssertTrue(store.canUndo)
     }
 
-    // MARK: - 取り消しのメニュー名（Issue のケース）
+    // MARK: - 取り消しのメニュー名
 
     func testUndoNameOfCompletingOneStaysComplete() throws {
         let a = Todo(title: "A")
@@ -260,7 +260,7 @@ final class TodoStoreMultiSelectionTests: XCTestCase {
         XCTAssertEqual(Set(store.archivedTodos.map(\.id)), [a.id, b.id])
     }
 
-    // MARK: - 複数件の削除（Issue のケース）
+    // MARK: - 複数件の削除
 
     func testDeleteOfThreeRemovesAllThree() throws {
         let (a, b, c, d) = (Todo(title: "A"), Todo(title: "B"), Todo(title: "C"), Todo(title: "D"))

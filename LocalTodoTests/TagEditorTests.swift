@@ -18,7 +18,7 @@ final class TagEditorTests: XCTestCase {
         try? FileManager.default.removeItem(at: directory)
     }
 
-    // MARK: - 確定（Issue のケース）
+    // MARK: - 確定
 
     func testCommitHashedWordsAddsBothTagsAndEmptiesField() throws {
         let todo = Todo(title: "x")
@@ -253,7 +253,7 @@ final class TagEditorTests: XCTestCase {
         XCTAssertEqual(store.todos.first?.title, "企画書")
     }
 
-    // MARK: - 外す（Issue のケース）
+    // MARK: - 外す
 
     func testRemoveTagRemovesOnlyThatTag() throws {
         let todo = Todo(title: "x", tags: ["仕事", "読書", "家"])
@@ -305,7 +305,7 @@ final class TagEditorTests: XCTestCase {
         XCTAssertEqual(store.todos.first?.tags, [])
     }
 
-    // MARK: - 取り消し（Issue のケース）
+    // MARK: - 取り消し
 
     func testUndoAfterAddingMultipleWordsRestoresAllAtOnce() throws {
         let todo = Todo(title: "x", tags: ["家"])

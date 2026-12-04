@@ -12,7 +12,7 @@ final class LinkDisplayNameTests: XCTestCase {
         XCTAssertEqual(LinkTitleFetcher.initialDisplayName(of: parsed), expected, file: file, line: line)
     }
 
-    // MARK: - Issue のケース
+    // MARK: - 表示名の初期値
 
     func testUsesLastPathComponent() throws {
         try assertName("https://github.com/ANTON072/Local-Todo/pull/69", "github.com/69")

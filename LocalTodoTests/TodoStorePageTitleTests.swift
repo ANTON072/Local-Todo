@@ -24,7 +24,7 @@ final class TodoStorePageTitleTests: XCTestCase {
         URL(string: text)!
     }
 
-    // MARK: - 取得のきっかけ（Issue のケース）
+    // MARK: - 取得のきっかけ
 
     func testAddWholeURLFetches() async throws {
         let store = try makeStore([])
@@ -141,7 +141,7 @@ final class TodoStorePageTitleTests: XCTestCase {
         XCTAssertTrue(fetcher.requests.isEmpty)
     }
 
-    // MARK: - 成功（Issue のケース）
+    // MARK: - 成功
 
     func testSuccessReplacesTitleKeepsLinkAndSaves() async throws {
         let store = try makeStore([])
@@ -189,7 +189,7 @@ final class TodoStorePageTitleTests: XCTestCase {
         XCTAssertEqual(store.todos.first?.titleURL, url("https://x.com"))
     }
 
-    // MARK: - 整え方（Issue のケース）
+    // MARK: - 整え方
 
     func testTrimsSurroundingWhitespace() async throws {
         let title = try await fetchedTitle(returning: "  \n ページ \t\n")
@@ -243,7 +243,7 @@ final class TodoStorePageTitleTests: XCTestCase {
         XCTAssertEqual(title, long)
     }
 
-    // MARK: - 失敗（Issue のケース）
+    // MARK: - 失敗
 
     func testFailureUsesDomainName() async throws {
         let store = try makeStore([])
@@ -283,7 +283,7 @@ final class TodoStorePageTitleTests: XCTestCase {
         XCTAssertEqual(Persistence(directory: directory).load().todos.first?.title, "example.com")
     }
 
-    // MARK: - 捨てる（Issue のケース）
+    // MARK: - 捨てる
 
     func testResultIsDiscardedWhenUserEditedTitle() async throws {
         let store = try makeStore([])
@@ -393,7 +393,7 @@ final class TodoStorePageTitleTests: XCTestCase {
         XCTAssertEqual(store.todos.first?.titleURL, url("https://new.com"))
     }
 
-    // MARK: - 取り消しの履歴（Issue のケース）
+    // MARK: - 取り消しの履歴
 
     func testReplacementKeepsUndoNameAsAdd() async throws {
         let store = try makeStore([])

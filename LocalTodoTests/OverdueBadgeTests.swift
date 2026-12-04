@@ -24,7 +24,7 @@ final class OverdueBadgeTests: XCTestCase {
         try? FileManager.default.removeItem(at: directory)
     }
 
-    // MARK: - Issue のケース
+    // MARK: - 期限切れの件数
 
     func testCountIsZeroWithNoTodos() throws {
         let store = try makeStore([])
@@ -83,7 +83,7 @@ final class OverdueBadgeTests: XCTestCase {
         XCTAssertEqual(store.overdueCount(now: now), 2)
     }
 
-    // MARK: - 足したケース
+    // MARK: - 境目と組み合わせ
 
     func testOnlyOverdueTodosAreCountedAmongMixed() throws {
         let store = try makeStore([

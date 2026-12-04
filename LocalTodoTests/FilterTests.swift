@@ -24,7 +24,7 @@ final class FilterTests: XCTestCase {
         try? FileManager.default.removeItem(at: directory)
     }
 
-    // MARK: - 期限の範囲：1つずつ（Issue のケース）
+    // MARK: - 期限の範囲：1つずつ
 
     func testOverdueRangeMatchesYesterdayAndEarlier() throws {
         let filter = TodoFilter(dueRanges: [.overdue])
@@ -128,7 +128,7 @@ final class FilterTests: XCTestCase {
         XCTAssertFalse(filter.matches(target, now: midnight, calendar: calendar))
     }
 
-    // MARK: - 期限の範囲：組み合わせ（Issue のケース）
+    // MARK: - 期限の範囲：組み合わせ
 
     func testMultipleRangesAreOr() throws {
         let filter = TodoFilter(dueRanges: [.today, .thisWeek])
@@ -174,7 +174,7 @@ final class FilterTests: XCTestCase {
         XCTAssertTrue(matches(filter, try todo(due: nil)))
     }
 
-    // MARK: - キーワード（Issue のケース）
+    // MARK: - キーワード
 
     func testKeywordMatchesTitle() throws {
         XCTAssertTrue(matches(TodoFilter(keyword: "牛乳"), try todo(title: "牛乳を買う")))
@@ -275,7 +275,7 @@ final class FilterTests: XCTestCase {
         XCTAssertTrue(matches(TodoFilter(keyword: "乳を"), try todo(title: "牛乳を買う")))
     }
 
-    // MARK: - 期限の範囲とキーワードの AND（Issue のケース）
+    // MARK: - 期限の範囲とキーワードの AND
 
     func testRangeAndKeywordRequireBoth() throws {
         let filter = TodoFilter(dueRanges: [.today], keyword: "牛乳")
@@ -454,7 +454,7 @@ final class FilterTests: XCTestCase {
         XCTAssertTrue(store.archivedTodos(filter: TodoFilter(keyword: "牛乳")).isEmpty)
     }
 
-    // MARK: - 完全削除の対象（Issue のケース）
+    // MARK: - 完全削除の対象
 
     func testPermanentDeleteOfFilteredArchiveRemovesAllMatchingAndKeepsOthers() throws {
         let milk1 = try todo(title: "牛乳1", completed: true)
@@ -702,7 +702,7 @@ final class FilterTests: XCTestCase {
         XCTAssertEqual(Set(targets), [milk1.id, milk2.id])
     }
 
-    // MARK: - タグのフィルタ（Issue のケース）
+    // MARK: - タグのフィルタ
 
     func testSingleTagMatchesOnlyTodosWithThatTag() throws {
         let filter = TodoFilter(tags: ["仕事"])

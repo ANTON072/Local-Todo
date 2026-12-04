@@ -11,7 +11,7 @@ final class WebLinkRangesTests: XCTestCase {
         }
     }
 
-    // MARK: - Issue のケース
+    // MARK: - リンクの範囲
 
     func testTrailingJapanesePeriodIsExcluded() {
         let result = links("詳細は https://example.com/a。次")
