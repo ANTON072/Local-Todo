@@ -1,4 +1,4 @@
-.PHONY: format lint test check generate wait-codex re-review resolve comment reply unresolved
+.PHONY: format lint test check generate install wait-codex re-review resolve comment reply unresolved
 
 SWIFT_DIRS := LocalTodo LocalTodoTests
 
@@ -24,6 +24,10 @@ check:
 # project.yml から LocalTodo.xcodeproj を生成する。
 generate:
 	xcodegen generate
+
+# Release ビルドして /Applications/LocalTodo.app に置く。
+install:
+	@scripts/install.sh
 
 # PR に「@codex review」と投稿したあと、Codex のレビューがつくまで待つ。
 # PR には URL か番号を渡す。

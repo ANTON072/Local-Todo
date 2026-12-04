@@ -39,7 +39,17 @@ macOS 14 以上の Mac が必要。
    make test
    ```
 
-アプリを起動するときは、`LocalTodo.xcodeproj` を Xcode で開いて実行（⌘R）する。`project.yml` を変えたら `make generate` で生成し直す。
+開発中にアプリを起動するときは、`LocalTodo.xcodeproj` を Xcode で開いて実行（⌘R）する。`project.yml` を変えたら `make generate` で生成し直す。
+
+## ビルドして /Applications に置く
+
+Xcode を開かずに起動できるよう、Release ビルドを `/Applications/LocalTodo.app` に置く。環境のセットアップ（上の 1〜3）が済んでいればよい。
+
+```bash
+make install
+```
+
+`xcodegen generate` → `xcodebuild`（Release）→ `/Applications` へコピー、の順に進む。起動中のアプリは終了してから置き換え、すでにある `/Applications/LocalTodo.app` はゴミ箱に移す（`trash` コマンドが要る。`brew install trash`）。署名はアドホックなので、初回の起動で Gatekeeper に止められたら、Finder で右クリックして「開く」を選ぶ。データは開発中のものと同じ場所を使う（下の「データの場所とバックアップ」）。
 
 ## 開発の進め方
 
@@ -88,6 +98,7 @@ claude plugin install mattpocock-skills@claude-plugins-official
 | `make lint` | Swift のファイルが規則に合っているか調べる |
 | `make test` | `LocalTodo.xcodeproj` を生成し直してから単体テストを実行する |
 | `make generate` | `project.yml` から `LocalTodo.xcodeproj` を生成する |
+| `make install` | Release ビルドして `/Applications/LocalTodo.app` に置く（`scripts/install.sh`） |
 | `make wait-codex PR=<PR>` | PR に `@codex review` と投稿したあと、Codex のレビューがつくまで待つ |
 | `make re-review COMMENT=<コメント>` | レビューコメント1件への修正を、手元の Claude Code に再レビューさせる。Codex を使う場合は `REVIEWER=codex`、CLI の既定モデルを変更する場合は `LOCALTODO_CODEX_MODEL=<モデル名>` を付ける |
 

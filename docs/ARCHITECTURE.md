@@ -30,30 +30,14 @@
 
 - 追加リンクの表示名は、ページのタイトル（`LinkTitleFetcher.fetchPageTitle`）にする。取得できなかったときは「ドメイン名＋URL の末尾」にする（タイトルのリンクは、取れなければドメイン名のみ）。
 
-## 6. ディレクトリ構成
-
-まだないファイルだけを挙げる。
-
-```
-todo-apps/
-├── LocalTodo/
-│   └── Assets.xcassets             // アプリアイコン
-└── scripts/
-    └── install.sh                  // xcodebuild で Release ビルドし、/Applications へコピー
-```
-
-## 7. ビルドと配布
-
-- `scripts/install.sh` で Release ビルドし、`/Applications/LocalTodo.app` に置く。
-
-## 8. テスト
+## 6. テスト
 
 単体テスト（XCTest）の対象：
 
 - 見出しの振り分け（0:00 の境目）
 - 並び順（同じ日の作成日順）
 
-## 9. 実装ステップ
+## 7. 実装ステップ
 
 7. **リンク**：追加リンク。
-8. **仕上げ**：キーボード操作、単体テストの拡充、アプリアイコン、`/Applications` への配置。
+8. **仕上げ**：キーボード操作、単体テストの拡充。
