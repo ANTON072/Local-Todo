@@ -2,7 +2,7 @@
 
 PR の初回レビューは、PR のコメントに `@codex review` と投稿して、GitHub 上の Codex にレビューさせる。Codex Pro プランを契約したので、PR のレビューを Codex に任せられる。レビューは Codex が自分で走らせるので、手元の Claude Code の枠を初回レビューで使わずに済み、コードを書いたセッションとは別のところで見る、という狙いも保てる。
 
-直したあとの確かめ（`make re-review`）は、手元の Claude Code（`code-reviewer`）が行う（docs/adr/0003-code-review-with-claude-code.md）。Codex を呼ぶたびに Codex の枠を使うので、コメント1件ごとの再レビューまで任せると、費用が膨らむため。
+直したあとの確かめ（`make re-review`）は、既定では手元の Claude Code（`code-reviewer`）が行う（docs/adr/0003-code-review-with-claude-code.md）。コメント1件ごとに Codex を呼ぶと利用枠の消費が増えるため。Codex で開発するときは、Claude Code への切り替えなしで対応を続けられるよう、手元の別の Codex セッションを選べる。
 
 - **投稿と待ちはスキルが行う**：implement-issue が PR を出したあとに `@codex review` を投稿し、`scripts/wait-codex.sh` で Codex のレビューがつくまで待つ。1回の依頼で最後まで進めるため（docs/adr/0006-one-skill-from-implementation-to-review.md）。投稿は1つの PR につき1回だけにする。コードを書いたセッションが Codex を呼ぶので、気に入らないレビューをやり直せてしまい、PR 全体をもう一度レビューすると新しい指摘が出て終わらなくなるおそれもあるため。
 - **待つ処理はスクリプトにする**：Codex は非同期でレビューを投稿する。待つ処理をスキルの手順に書くと、確認の間隔と上限が毎回ぶれる。スクリプトなら、投稿より後の Codex の投稿を決まった間隔で確かめ、「指摘あり」「指摘なし」「時間切れ」のどれかを返せる。

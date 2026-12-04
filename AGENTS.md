@@ -18,6 +18,11 @@
 - 実装のタスクは GitHub の Issue に書き、本文は .github/ISSUE_TEMPLATE/task.md の形にする。1つの PR が5ファイル程度の変更で済む大きさに切る。
 - Issue を詰め終わったら、決めたことを Issue の本文に反映する。書き換える前に、変える箇所をユーザーに見せる。test-writer は Issue の本文を読んでテストを書くので、ケースと期待値がはっきりするように書く。
 
+## grill-with-docs
+
+- `mattpocock-skills:grill-with-docs` が `Skill` ツールで `grilling` と `domain-modeling` を呼ぶよう指示していて、そのツールが使えない場合は、同じプラグインの両スキルを直接読んで従う。プラグイン内のパスは `skills/productivity/grilling/SKILL.md` と `skills/engineering/domain-modeling/SKILL.md`。
+- Issue の取得と更新には `gh` を使う。用語はルートの `GLOSSARY.md`、設計の判断は `docs/adr/` に記録する。
+
 ## コードの検査
 
 Swift のファイルを編集したら、PR を出す前に `make check` を実行し、リントの指摘をなくしてテストを通す。hook では自動実行しないので、毎回自分で実行する。
