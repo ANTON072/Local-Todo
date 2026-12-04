@@ -148,12 +148,6 @@ final class TagCompletionTests: XCTestCase {
         XCTAssertEqual(candidates("", all: ["work", "Work"]), ["work"])
     }
 
-    func testLimitsToEightCandidates() {
-        let tags = (1...10).map { String(format: "t%02d", $0) }
-
-        XCTAssertEqual(candidates("", all: tags), (1...8).map { String(format: "t%02d", $0) })
-    }
-
     // MARK: - 候補（境目）
 
     func testExactlyEightCandidatesAreAllShown() {
@@ -165,7 +159,8 @@ final class TagCompletionTests: XCTestCase {
     func testNineCandidatesAreCutToEight() {
         let tags = (1...9).map { String(format: "t%02d", $0) }
 
-        XCTAssertEqual(candidates("", all: tags).count, 8)
+        XCTAssertEqual(
+            candidates("", all: tags), ["t01", "t02", "t03", "t04", "t05", "t06", "t07", "t08"])
     }
 
     func testLimitIsAppliedAfterSorting() {
