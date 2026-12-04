@@ -71,10 +71,9 @@ struct TagEditor: View {
                     .font(.caption2.weight(.bold))
             }
             .font(.caption)
-            .foregroundStyle(Color.accentColor)
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
-            .background(Color.accentColor.opacity(0.15), in: Capsule())
+            .modifier(TagChipStyle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("#\(tag)を外す")

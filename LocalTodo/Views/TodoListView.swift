@@ -18,6 +18,7 @@ struct TodoListView: View {
     /// 「今日」を決める時刻。日付が変わると、呼んだ側（`DayTracker`）が新しい値を渡す。
     let now: Date
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var inputText = ""
     /// フィルタ中に追加して、条件に合わなくても一覧に残している Todo（選択には入れない）。
     @State private var kept = KeptTodos()
@@ -59,11 +60,12 @@ struct TodoListView: View {
                 }
             }
             .overlay {
-                if !filter.isEmpty, shownTodos.isEmpty {
-                    Text("条件に合う Todo はありません")
-                        .foregroundStyle(.secondary)
+                if shownTodos.isEmpty {
+                    emptyList
+                        .transition(.opacity)
                 }
             }
+            .animation(rowAnimation, value: store.listMembershipRevision)
             .listStyle(.inset)
             .scrollContentBackground(.hidden)
             .background(Self.listBackground)
@@ -158,7 +160,12 @@ struct TodoListView: View {
             for (id, heading) in new.headings where old.headings[id] != heading {
                 opened.remove(heading)
             }
-            collapsedHeadings = opened
+            guard opened != collapsedHeadings else { return }
+            if old.listMembershipRevision != new.listMembershipRevision {
+                withAnimation(rowAnimation) { collapsedHeadings = opened }
+            } else {
+                collapsedHeadings = opened
+            }
         }
         // 作成日順で選んだ Todo が、期限日順に戻したとき畳んだ見出しに入ると、行が隠れたまま
         // 詳細ペインで編集できてしまう。畳んだとき（toggleCollapsed）と同じく、選択を外す。
@@ -181,6 +188,22 @@ struct TodoListView: View {
     /// 今の一覧に、フィルタを通して並べた Todo（フィルタ対象外の行を含む）。
     private var shownTodos: [Todo] {
         kind.todos(in: store, order: sortOrder, filter: filter, keeping: keptIDs, now: now)
+    }
+
+    private var emptyList: some View {
+        VStack(spacing: 8) {
+            Image(systemName: filter.isEmpty ? kind.systemImage : "magnifyingglass")
+                .font(.title)
+                .accessibilityHidden(true)
+            Text(filter.isEmpty ? "Todo はありません" : "条件に合う Todo はありません")
+        }
+        .foregroundStyle(.secondary)
+        .allowsHitTesting(false)
+    }
+
+    /// 行が続けて出入りしても、操作がもたついて感じられない長さにする。
+    private var rowAnimation: Animation? {
+        reduceMotion ? nil : .easeInOut(duration: 0.2)
     }
 
     /// アーカイブの上に置く、完全削除するボタン。キーワードかタグで絞っているときは、条件に合う件だけを消す。
@@ -322,6 +345,7 @@ struct TodoListView: View {
         let filter: TodoFilter
         /// 日付が変わって見出しが移った行も、操作の結果ではないので、畳んだ見出しを開かない。
         let today: CalendarDay
+        let listMembershipRevision: Int
     }
 
     private var today: CalendarDay {
@@ -329,12 +353,15 @@ struct TodoListView: View {
     }
 
     private var headingSnapshot: HeadingSnapshot {
-        guard showsHeadings else { return HeadingSnapshot(isInbox: false, headings: [:], filter: filter, today: today) }
         var headings: [Todo.ID: DueHeading] = [:]
-        for section in store.inboxSections(now: now, filter: filter, keeping: keptIDs) {
-            for todo in section.todos { headings[todo.id] = section.heading }
+        if showsHeadings {
+            for section in store.inboxSections(now: now, filter: filter, keeping: keptIDs) {
+                for todo in section.todos { headings[todo.id] = section.heading }
+            }
         }
-        return HeadingSnapshot(isInbox: true, headings: headings, filter: filter, today: today)
+        return HeadingSnapshot(
+            isInbox: showsHeadings, headings: headings, filter: filter, today: today,
+            listMembershipRevision: store.listMembershipRevision)
     }
 
     /// 行を1件ずつ浮かせるカード。上下にすき間を空けて、隣の行と区切る。

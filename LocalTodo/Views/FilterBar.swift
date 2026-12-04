@@ -81,14 +81,16 @@ struct FilterBar: View {
                 }
             }
             ForEach(filter.tags, id: \.self) { name in
-                chip("#\(name)", removeLabel: "#\(name)を外す") { filter.removeTag(name) }
+                chip("#\(name)", removeLabel: "#\(name)を外す", isTag: true) { filter.removeTag(name) }
             }
         }
     }
 
-    private func chip(_ title: String, removeLabel: String, onRemove: @escaping () -> Void) -> some View {
+    private func chip(_ title: String, removeLabel: String, isTag: Bool = false, onRemove: @escaping () -> Void)
+        -> some View
+    {
         Button(action: onRemove) {
-            HStack(spacing: 4) {
+            let label = HStack(spacing: 4) {
                 Text(title)
                 Image(systemName: "xmark")
                     .font(.caption2.weight(.bold))
@@ -96,7 +98,11 @@ struct FilterBar: View {
             .font(.caption)
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
-            .background(Color.accentColor.opacity(0.15), in: Capsule())
+            if isTag {
+                label.modifier(TagChipStyle())
+            } else {
+                label.background(Color.accentColor.opacity(0.15), in: Capsule())
+            }
         }
         .buttonStyle(.plain)
         .accessibilityLabel(removeLabel)

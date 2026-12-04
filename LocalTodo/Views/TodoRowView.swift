@@ -12,8 +12,6 @@ struct TodoRowView: View {
     var isOutsideFilter = false
     let onToggle: () -> Void
 
-    @Environment(\.colorScheme) private var colorScheme
-
     /// 期限日の強調の種類。見出しの「期限切れ」「今日」に対応する。
     enum DueEmphasis {
         case none
@@ -104,14 +102,12 @@ struct TodoRowView: View {
         .padding(.vertical, 2)
     }
 
-    /// タグのカプセル型のチップ。背景はアクセントの 12%（ダークは 20%）透過、文字はアクセント。
     private func tagChip(_ tag: String) -> some View {
         Text("#\(tag)")
             .font(.caption)
-            .foregroundStyle(Color.accentColor)
             .padding(.horizontal, 6)
             .padding(.vertical, 1)
-            .background(Color.accentColor.opacity(colorScheme == .dark ? 0.2 : 0.12), in: Capsule())
+            .modifier(TagChipStyle())
     }
 
     private var dueStyle: Color {
@@ -136,5 +132,16 @@ struct TodoRowView: View {
         }
         .frame(width: 18, height: 18)
         .contentShape(Circle())
+    }
+}
+
+/// 一覧、詳細ペインのタグ欄、フィルタに出すタグチップの配色。
+struct TagChipStyle: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        content
+            .foregroundStyle(Color.accentColor)
+            .background(Color.accentColor.opacity(colorScheme == .dark ? 0.2 : 0.12), in: Capsule())
     }
 }
