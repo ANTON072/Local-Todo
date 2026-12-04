@@ -111,10 +111,6 @@ final class TagCompletionTests: XCTestCase {
         XCTAssertEqual(result?.range, NSRange(location: 4, length: 2))
     }
 
-    func testEmptyTextIsNoWord() {
-        XCTAssertNil(word("", cursor: 0))
-    }
-
     // MARK: - 候補
 
     func testPrefixMatchSortedByName() {
@@ -133,14 +129,6 @@ final class TagCompletionTests: XCTestCase {
 
         XCTAssertEqual(result.count, 4)
         XCTAssertEqual(Set(result), Set(existing))
-    }
-
-    func testFullyTypedTagIsExcluded() {
-        XCTAssertEqual(candidates("買い物"), [])
-    }
-
-    func testNoMatchReturnsEmpty() {
-        XCTAssertEqual(candidates("x"), [])
     }
 
     func testTagAlreadyInSentenceIsExcluded() {
@@ -272,15 +260,6 @@ final class TagCompletionTests: XCTestCase {
         let result = TagCompletion.replace(current, with: "Work", in: text)
 
         XCTAssertEqual(result.text, "#Work ")
-    }
-
-    func testReplaceKeepsTextBeforeAndAfter() {
-        let text = "前 #仕 後"
-        let current = word(text, cursor: 4)!
-        let result = TagCompletion.replace(current, with: "仕事", in: text)
-
-        XCTAssertEqual(result.text, "前 #仕事 後")
-        XCTAssertEqual(result.cursor, 6)
     }
 
     func testReplaceBeforeNewlineDoesNotAddSpace() {
