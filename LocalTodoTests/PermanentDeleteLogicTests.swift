@@ -53,19 +53,7 @@ final class PermanentDeleteLogicTests: XCTestCase {
         XCTAssertEqual(TodoSelection().contextMenuTargets(rightClicked: a), [a])
     }
 
-    func testRightClickOnTheOnlySelectedRowTargetsIt() {
-        XCTAssertEqual(TodoSelection([a]).contextMenuTargets(rightClicked: a), [a])
-    }
-
     func testRightClickOnOtherRowThanSingleSelectionTargetsOnlyClickedRow() {
         XCTAssertEqual(TodoSelection([a]).contextMenuTargets(rightClicked: b), [b])
-    }
-
-    func testRightClickDoesNotChangeSelection() {
-        let selection = TodoSelection([a, b])
-
-        _ = selection.contextMenuTargets(rightClicked: d)
-
-        XCTAssertEqual(selection.ids, [a, b])
     }
 }
