@@ -15,7 +15,7 @@
 
 ## Issue
 
-- 実装のタスクは GitHub の Issue に書き、本文は .github/ISSUE_TEMPLATE/task.md の形にする。1つの PR が5ファイル程度の変更で済む大きさに切る。
+- 実装のタスクは GitHub の Issue に書き、本文は .github/ISSUE_TEMPLATE/task.md の形にする。1つの PR が、レビューする人が1回で読み切れて、1文で目的を言える大きさに収まるように切る。ファイル数では決めない。
 - Issue を詰め終わったら、決めたことを Issue の本文に反映する。書き換える前に、変える箇所をユーザーに見せる。test-writer は Issue の本文を読んでテストを書くので、ケースと期待値がはっきりするように書く。
 
 ## grill-with-docs
