@@ -26,11 +26,7 @@ final class TodoStoreTests: XCTestCase {
         let store = makeStore()
 
         XCTAssertEqual(store.inboxTodos.map(\.title), ["前回の分"])
-    }
-
-    func testLoadSourceIsFileWhenTodosJSONIsRead() throws {
-        try writeFile([Todo(title: "前回の分")])
-        XCTAssertEqual(makeStore().loadSource, .file)
+        XCTAssertEqual(store.loadSource, .file)
     }
 
     func testLoadSourceIsNoFileOnFirstLaunch() {
