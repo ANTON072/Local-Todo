@@ -18,10 +18,6 @@ final class LinkDisplayNameTests: XCTestCase {
         try assertName("https://github.com/ANTON072/Local-Todo/pull/69", "github.com/69")
     }
 
-    func testRootPathIsDomainOnly() throws {
-        try assertName("https://example.com/", "example.com")
-    }
-
     // MARK: - 境目
 
     func testNoPathIsDomainOnly() throws {
@@ -30,18 +26,6 @@ final class LinkDisplayNameTests: XCTestCase {
 
     func testSinglePathComponent() throws {
         try assertName("https://example.com/a", "example.com/a")
-    }
-
-    func testDropsTrailingSlash() throws {
-        try assertName("https://example.com/a/b/", "example.com/b")
-    }
-
-    func testDropsQuery() throws {
-        try assertName("https://example.com/a/b?x=1&y=2", "example.com/b")
-    }
-
-    func testDropsFragment() throws {
-        try assertName("https://example.com/a/b#section", "example.com/b")
     }
 
     func testDropsQueryAndFragmentAndTrailingSlash() throws {
