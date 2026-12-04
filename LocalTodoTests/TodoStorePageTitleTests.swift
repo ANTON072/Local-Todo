@@ -63,8 +63,6 @@ final class TodoStorePageTitleTests: XCTestCase {
         XCTAssertEqual(fetcher.requests, [url("https://example.com/a")])
     }
 
-    // MARK: - 取得のきっかけ（境目）
-
     func testCommitUneditedWholeURLTitleDoesNotFetch() async throws {
         let todo = Todo(title: "https://a.com", titleURL: url("https://a.com"))
         let store = try makeStore([todo])
@@ -142,8 +140,6 @@ final class TodoStorePageTitleTests: XCTestCase {
         XCTAssertEqual(saved.first?.titleURL, url("https://example.com/a"))
     }
 
-    // MARK: - 成功（境目）
-
     func testSuccessAfterCommitTitleReplacesTitle() async throws {
         let todo = Todo(title: "資料")
         let store = try makeStore([todo])
@@ -208,8 +204,6 @@ final class TodoStorePageTitleTests: XCTestCase {
         XCTAssertEqual(store.todos.first?.titleURL, url("https://example.com/a"))
     }
 
-    // MARK: - 整え方（境目）
-
     func testConsecutiveNewlinesBecomeSingleSpace() async throws {
         let title = try await fetchedTitle(returning: "行1\n\n\n行2")
 
@@ -243,8 +237,6 @@ final class TodoStorePageTitleTests: XCTestCase {
 
         XCTAssertEqual(title, "example.com")
     }
-
-    // MARK: - 失敗（境目）
 
     func testFailureSavesDomainName() async throws {
         let store = try makeStore([])
@@ -284,8 +276,6 @@ final class TodoStorePageTitleTests: XCTestCase {
         XCTAssertEqual(store.todos.first?.title, "https://example.com/a")
         XCTAssertEqual(store.todos.first?.titleURL, url("https://other.com"))
     }
-
-    // MARK: - 捨てる（境目）
 
     func testFailureIsDiscardedWhenUserEditedTitle() async throws {
         let store = try makeStore([])
@@ -374,8 +364,6 @@ final class TodoStorePageTitleTests: XCTestCase {
         store.redo()
         XCTAssertEqual(store.todos.first?.id, added.id)
     }
-
-    // MARK: - 取り消しの履歴（境目）
 
     func testReplacementDoesNotClearRedoHistory() async throws {
         // 別の Todo の追加を取り消した（やり直しがある）あとに置き換えても、やり直しは消えない
