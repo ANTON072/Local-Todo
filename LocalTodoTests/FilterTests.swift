@@ -387,17 +387,7 @@ final class FilterTests: XCTestCase {
 
     // MARK: - フィルタ対象外（残す ID）
 
-    func testInboxKeepsNonMatchingTodoWhoseIDIsInKeepSet() throws {
-        let milk = try todo(title: "牛乳")
-        let egg = try todo(title: "卵")
-        let store = try makeStore([milk, egg])
-
-        let shown = store.inboxTodos(order: .dueDate, filter: TodoFilter(keyword: "牛乳"), keeping: [egg.id])
-
-        XCTAssertEqual(Set(shown.map(\.id)), [milk.id, egg.id])
-    }
-
-    func testInboxDoesNotIncludeNonMatchingTodoWhoseIDIsNotInKeepSet() throws {
+    func testInboxShowsMatchingTodosAndKeptNonMatchingTodosOnly() throws {
         let milk = try todo(title: "牛乳")
         let egg = try todo(title: "卵")
         let other = try todo(title: "資料")
@@ -405,7 +395,7 @@ final class FilterTests: XCTestCase {
 
         let shown = store.inboxTodos(order: .dueDate, filter: TodoFilter(keyword: "牛乳"), keeping: [egg.id])
 
-        XCTAssertFalse(shown.map(\.id).contains(other.id))
+        XCTAssertEqual(Set(shown.map(\.id)), [milk.id, egg.id])
     }
 
     func testInboxDoesNotDuplicateMatchingTodoInKeepSet() throws {
@@ -447,17 +437,7 @@ final class FilterTests: XCTestCase {
         XCTAssertEqual(shown.map(\.id), [keptEarly.id, late.id])
     }
 
-    func testArchiveKeepsNonMatchingTodoWhoseIDIsInKeepSet() throws {
-        let milk = try todo(title: "牛乳", completed: true)
-        let egg = try todo(title: "卵", completed: true)
-        let store = try makeStore([milk, egg])
-
-        let shown = store.archivedTodos(filter: TodoFilter(keyword: "牛乳"), keeping: [egg.id])
-
-        XCTAssertEqual(Set(shown.map(\.id)), [milk.id, egg.id])
-    }
-
-    func testArchiveDoesNotIncludeNonMatchingTodoWhoseIDIsNotInKeepSet() throws {
+    func testArchiveShowsMatchingTodosAndKeptNonMatchingTodosOnly() throws {
         let milk = try todo(title: "牛乳", completed: true)
         let egg = try todo(title: "卵", completed: true)
         let other = try todo(title: "資料", completed: true)
@@ -465,7 +445,7 @@ final class FilterTests: XCTestCase {
 
         let shown = store.archivedTodos(filter: TodoFilter(keyword: "牛乳"), keeping: [egg.id])
 
-        XCTAssertFalse(shown.map(\.id).contains(other.id))
+        XCTAssertEqual(Set(shown.map(\.id)), [milk.id, egg.id])
     }
 
     func testArchiveDoesNotDuplicateMatchingTodoInKeepSet() throws {
