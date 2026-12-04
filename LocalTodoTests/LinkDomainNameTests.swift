@@ -12,7 +12,7 @@ final class LinkDomainNameTests: XCTestCase {
         XCTAssertEqual(LinkTitleFetcher.domainName(of: parsed), expected, file: file, line: line)
     }
 
-    // MARK: - Issue のケース
+    // MARK: - ドメイン名の取り出し
 
     func testRemovesWwwAndPathAndQuery() throws {
         try assertDomain("https://www.example.com/a/b?c=1", "example.com")
@@ -38,7 +38,7 @@ final class LinkDomainNameTests: XCTestCase {
         try assertDomain("https://m.example.com/", "m.example.com")
     }
 
-    // MARK: - 境目（自分で足したケース）
+    // MARK: - 境目
 
     func testRemovesOnlyLeadingWww() throws {
         try assertDomain("https://www.www.example.com/", "www.example.com")

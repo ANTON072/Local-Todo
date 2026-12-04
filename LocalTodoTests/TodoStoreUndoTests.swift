@@ -20,7 +20,7 @@ final class TodoStoreUndoTests: XCTestCase {
         try? FileManager.default.removeItem(at: directory)
     }
 
-    // MARK: - 追加（Issue のケース）
+    // MARK: - 追加
 
     func testUndoAddRemovesTodoFromInbox() throws {
         let store = try makeStore([])
@@ -87,7 +87,7 @@ final class TodoStoreUndoTests: XCTestCase {
         XCTAssertEqual(store.todos.map(\.title), ["A"])
     }
 
-    // MARK: - 削除（Issue のケース）
+    // MARK: - 削除
 
     func testUndoDeleteRestoresTodoAtOriginalPositionAndInboxOrder() throws {
         // 作成日時が同じなので、並びは配列の順で決まる
@@ -184,7 +184,7 @@ final class TodoStoreUndoTests: XCTestCase {
         XCTAssertEqual(store.todos.map(\.id), [b.id])
     }
 
-    // MARK: - タイトルの確定（Issue のケース）
+    // MARK: - タイトルの確定
 
     func testUndoCommitTitleRestoresPreviousTitle() throws {
         let a = Todo(title: "牛乳を買う")
@@ -274,7 +274,7 @@ final class TodoStoreUndoTests: XCTestCase {
         XCTAssertEqual(store.todos.map(\.title), ["A", "B"])
     }
 
-    // MARK: - update（Issue のケース）
+    // MARK: - update
 
     func testUndoUpdateRestoresDueDate() throws {
         let a = Todo(title: "A")
@@ -349,7 +349,7 @@ final class TodoStoreUndoTests: XCTestCase {
         XCTAssertEqual(store.todos.first?.title, "A")
     }
 
-    // MARK: - 完了（Issue のケース）
+    // MARK: - 完了
 
     func testUndoCommittedCompletionReturnsAllThreeToInboxImmediately() throws {
         let a = Todo(title: "A")
@@ -424,7 +424,7 @@ final class TodoStoreUndoTests: XCTestCase {
         XCTAssertEqual(store.undoActionName, "完了")
     }
 
-    // MARK: - 戻す（Issue のケース）
+    // MARK: - 戻す
 
     func testUndoUncheckRestoresArchiveWithOriginalCompletedAt() throws {
         let completed = try date(2026, 11, 25, 10, 0, 0)
@@ -491,7 +491,7 @@ final class TodoStoreUndoTests: XCTestCase {
         XCTAssertEqual(completedAt(store, done.id), completed)
     }
 
-    // MARK: - 保留中（Issue のケース）
+    // MARK: - 保留中
 
     func testUndoDuringPendingCommitsFirstThenUndoesAndKeepsInInbox() throws {
         let a = Todo(title: "A")
@@ -600,7 +600,7 @@ final class TodoStoreUndoTests: XCTestCase {
         XCTAssertNil(completedAt(store, a.id))
     }
 
-    // MARK: - 履歴の決まり（Issue のケース）
+    // MARK: - 履歴の決まり
 
     func testNewOperationClearsRedoHistory() throws {
         let store = try makeStore([])

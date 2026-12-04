@@ -13,7 +13,7 @@ final class LinkTests: XCTestCase {
         XCTAssertEqual(result.title, title, file: file, line: line)
     }
 
-    // MARK: - 判定（Issue のケース）
+    // MARK: - 判定
 
     func testHttpsURLWithQueryAndFragmentIsURL() {
         let result = LinkTitleFetcher.extract(from: "https://example.com/a?b=c#top")
@@ -53,13 +53,13 @@ final class LinkTests: XCTestCase {
         XCTAssertEqual(result.url, URL(string: "https://example.com/a"))
     }
 
-    // MARK: - タイトル全体が URL（Issue のケース）
+    // MARK: - タイトル全体が URL
 
     func testWholeTitleURLKeepsTitleAsURL() {
         assertExtract("https://example.com/a", url: "https://example.com/a", title: "https://example.com/a")
     }
 
-    // MARK: - 一部が URL（Issue のケース）
+    // MARK: - 一部が URL
 
     func testURLInMiddleIsRemovedWithFollowingSpace() {
         assertExtract("資料 https://a.com 確認", url: "https://a.com", title: "資料 確認")
@@ -73,7 +73,7 @@ final class LinkTests: XCTestCase {
         assertExtract("資料 https://a.com", url: "https://a.com", title: "資料")
     }
 
-    // MARK: - 2つ以上（Issue のケース）
+    // MARK: - 2つ以上
 
     func testOnlyFirstURLIsExtractedAndSecondStaysInTitle() {
         assertExtract(
@@ -81,7 +81,7 @@ final class LinkTests: XCTestCase {
             url: "https://a.com", title: "資料 と https://b.com を見る")
     }
 
-    // MARK: - URL でないもの（Issue のケース）
+    // MARK: - URL でないもの
 
     func testDomainInsideSentenceIsLeftAlone() {
         assertExtract("メモ example.com を読む", url: nil, title: "メモ example.com を読む")

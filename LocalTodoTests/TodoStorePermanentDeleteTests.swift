@@ -20,7 +20,7 @@ final class TodoStorePermanentDeleteTests: XCTestCase {
         try? FileManager.default.removeItem(at: directory)
     }
 
-    // MARK: - 消せる（Issue のケース）
+    // MARK: - 消せる
 
     func testPermanentlyDeleteRemovesOneArchivedTodo() throws {
         let done = try archived("済1")
@@ -118,7 +118,7 @@ final class TodoStorePermanentDeleteTests: XCTestCase {
         XCTAssertEqual(store.todos.map(\.id), [b.id])
     }
 
-    // MARK: - 取り消しの履歴に載らない（Issue のケース）
+    // MARK: - 取り消しの履歴に載らない
 
     func testPermanentlyDeleteLeavesUndoNameUnchanged() throws {
         let done = try archived("済み")
@@ -154,7 +154,7 @@ final class TodoStorePermanentDeleteTests: XCTestCase {
         XCTAssertEqual(store.redoActionName, "追加")
     }
 
-    // MARK: - 完全削除のあとの ⌘Z（Issue のケース）
+    // MARK: - 完全削除のあとの ⌘Z
 
     func testUndoAfterPermanentDeleteSkipsOldOperationOnThatTodoAndDoesNotRestoreIt() throws {
         let todo = Todo(title: "A")
@@ -214,7 +214,7 @@ final class TodoStorePermanentDeleteTests: XCTestCase {
         XCTAssertTrue(store.todos.isEmpty)
     }
 
-    // MARK: - 保留中（Issue のケース）
+    // MARK: - 保留中
 
     func testPermanentlyDeletingPendingArchivedTodoRemovesItFromPending() throws {
         let done = try archived("済み")

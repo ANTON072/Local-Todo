@@ -11,7 +11,7 @@ final class TodoFilterTagRenameTests: XCTestCase {
         return filter
     }
 
-    // MARK: - 名前の変更（Issue のケース）
+    // MARK: - 名前の変更
 
     func testRenameReplacesSelectedTagAndKeepsItSelected() {
         var inbox = filter(["仕事"])

@@ -21,7 +21,7 @@ final class TodoStoreTagRenameTests: XCTestCase {
         try? FileManager.default.removeItem(at: directory)
     }
 
-    // MARK: - 名前の変更（Issue のケース）
+    // MARK: - 名前の変更
 
     func testRenameChangesAllTodosIncludingArchive() throws {
         let a = todo("a", ["仕事"])
@@ -275,7 +275,7 @@ final class TodoStoreTagRenameTests: XCTestCase {
         XCTAssertNil(store.renameTag(from: "読書", to: "本"))
     }
 
-    // MARK: - 削除（Issue のケース）
+    // MARK: - 削除
 
     func testDeleteRemovesTagFromAllTodosAndKeepsTodos() throws {
         let store = try makeStore([

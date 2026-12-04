@@ -24,7 +24,7 @@ final class DueDateEditingTests: XCTestCase {
         try? FileManager.default.removeItem(at: directory)
     }
 
-    // MARK: - 日を選ぶ（Issue のケース）
+    // MARK: - 日を選ぶ
 
     func testSelectingDayWithoutDueDateSetsIt() throws {
         let a = Todo(title: "A")
@@ -100,7 +100,7 @@ final class DueDateEditingTests: XCTestCase {
         XCTAssertEqual(saved.first?.dueDate, try day(2026, 11, 30))
     }
 
-    // MARK: - × で外す（Issue のケース）
+    // MARK: - × で外す
 
     func testRemovingDueDateClearsIt() throws {
         let a = Todo(title: "A", dueDate: try day(2026, 11, 24))
@@ -124,7 +124,7 @@ final class DueDateEditingTests: XCTestCase {
         XCTAssertNil(saved.first?.dueDate)
     }
 
-    // MARK: - 取り消し：日を選ぶ・×（Issue のケース）
+    // MARK: - 取り消し：日を選ぶ・×
 
     func testSelectingDayRegistersUndoNamedDueDateEdit() throws {
         let a = Todo(title: "A", dueDate: try day(2026, 11, 24))

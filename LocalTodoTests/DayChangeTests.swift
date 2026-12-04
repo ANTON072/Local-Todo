@@ -19,7 +19,7 @@ final class DayChangeTests: XCTestCase {
                 from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute, second: second)))
     }
 
-    // MARK: - Issue のケース
+    // MARK: - 日がまたがったか
 
     func testSameDayIsNotChanged() throws {
         let tokyo = calendar("Asia/Tokyo")
@@ -51,7 +51,7 @@ final class DayChangeTests: XCTestCase {
         XCTAssertFalse(DayChange.hasChanged(from: before, to: after, calendar: losAngeles))
     }
 
-    // MARK: - 足したケース
+    // MARK: - 境目（同じ瞬間）
 
     func testSameInstantIsNotChanged() throws {
         let tokyo = calendar("Asia/Tokyo")

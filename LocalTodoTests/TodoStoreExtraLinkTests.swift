@@ -24,7 +24,7 @@ final class TodoStoreExtraLinkTests: XCTestCase {
         URL(string: text)!
     }
 
-    // MARK: - 追加（Issue のケース）
+    // MARK: - 追加
 
     func testAddLinkAppendsWithInitialDisplayName() throws {
         let todo = Todo(title: "資料")
@@ -151,7 +151,7 @@ final class TodoStoreExtraLinkTests: XCTestCase {
         XCTAssertEqual(reloaded.first?.links.first?.url, url("https://example.com/a"))
     }
 
-    // MARK: - ページのタイトルの取得（Issue のケース）
+    // MARK: - ページのタイトルの取得
 
     func testAddLinkFetchesPageTitle() async throws {
         let todo = Todo(title: "資料")
@@ -282,7 +282,7 @@ final class TodoStoreExtraLinkTests: XCTestCase {
         XCTAssertEqual(name, "example.com/a")
     }
 
-    // MARK: - 取り消しの履歴に載せない（Issue のケース）
+    // MARK: - 取り消しの履歴に載せない
 
     func testFetchReplacementKeepsUndoNameAndSingleStep() async throws {
         let todo = Todo(title: "資料")
@@ -315,7 +315,7 @@ final class TodoStoreExtraLinkTests: XCTestCase {
         XCTAssertEqual(store.todos.first?.links.first?.displayName, "ページの題名")
     }
 
-    // MARK: - 表示名の編集（Issue のケース）
+    // MARK: - 表示名の編集
 
     func testCommitLinkNameChangesDisplayName() throws {
         let (store, todo, link) = try storeWithLink()
@@ -429,7 +429,7 @@ final class TodoStoreExtraLinkTests: XCTestCase {
         XCTAssertFalse(store.canUndo)
     }
 
-    // MARK: - 削除（Issue のケース）
+    // MARK: - 削除
 
     func testRemoveLinkDeletesIt() throws {
         let (store, todo, link) = try storeWithLink()
@@ -471,7 +471,7 @@ final class TodoStoreExtraLinkTests: XCTestCase {
         XCTAssertFalse(store.canUndo)
     }
 
-    // MARK: - 取り消し・やり直し（Issue のケース）
+    // MARK: - 取り消し・やり直し
 
     func testUndoAddLinkNameAndRedo() throws {
         let todo = Todo(title: "資料")

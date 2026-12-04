@@ -21,7 +21,7 @@ final class TodoStoreLinkTests: XCTestCase {
         URL(string: text)!
     }
 
-    // MARK: - 追加（Issue のケース）
+    // MARK: - 追加
 
     func testAddWholeURLTitleKeepsTitleAndSetsLink() throws {
         let store = try makeStore([])
@@ -98,7 +98,7 @@ final class TodoStoreLinkTests: XCTestCase {
         XCTAssertEqual(todo.title, "資料")
     }
 
-    // MARK: - 追加の取り消し・やり直し（Issue のケース）
+    // MARK: - 追加の取り消し・やり直し
 
     func testUndoAddRemovesTodoAndRedoRestoresItWithLink() throws {
         let store = try makeStore([])
@@ -144,7 +144,7 @@ final class TodoStoreLinkTests: XCTestCase {
         XCTAssertNil(todo.titleURL)
     }
 
-    // MARK: - 確定（Issue のケース）
+    // MARK: - 確定
 
     func testCommitTitleWithoutURLKeepsExistingLink() throws {
         let todo = Todo(title: "資料", titleURL: url("https://a.com"))
@@ -272,7 +272,7 @@ final class TodoStoreLinkTests: XCTestCase {
         XCTAssertEqual(store.todos.first?.titleURL, url("https://a.com"))
     }
 
-    // MARK: - リンクの欄（Issue のケース）
+    // MARK: - リンクの欄
 
     func testCommitLinkFieldChangesLink() throws {
         let todo = Todo(title: "資料", titleURL: url("https://a.com"))
@@ -407,7 +407,7 @@ final class TodoStoreLinkTests: XCTestCase {
         XCTAssertEqual(store.todos.first?.titleURL, url("https://b.com"))
     }
 
-    // MARK: - 未編集のタイトルの確定（レビュー指摘）
+    // MARK: - 未編集のタイトルの確定
 
     func testCommitUneditedTitleWithLeftoverURLChangesNothing() throws {
         // 2つ目の URL はタイトルに残る。何も編集せずに確定（フォーカスを外すだけ）しても、

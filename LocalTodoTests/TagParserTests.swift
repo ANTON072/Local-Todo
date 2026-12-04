@@ -13,7 +13,7 @@ final class TagParserTests: XCTestCase {
         XCTAssertEqual(result.title, title, file: file, line: line)
     }
 
-    // MARK: - 抽出（Issue のケース）
+    // MARK: - 抽出
 
     func testTagAtEnd() {
         assertParse("企画書を送る #仕事", names: ["仕事"], title: "企画書を送る")
@@ -87,7 +87,7 @@ final class TagParserTests: XCTestCase {
         assertParse("", names: [], title: "")
     }
 
-    // MARK: - isSameTag（Issue のケース）
+    // MARK: - isSameTag
 
     func testIsSameTagIgnoresAsciiCase() {
         XCTAssertTrue(TagParser.isSameTag("Work", "work"))
@@ -121,7 +121,7 @@ final class TagParserTests: XCTestCase {
         XCTAssertFalse(TagParser.isSameTag("ひらがな", "ヒラガナ"))
     }
 
-    // MARK: - 追加のケース
+    // MARK: - 抽出・isSameTag（境目）
 
     func testRangesOfMultipleTagsInOrder() {
         let result = TagParser.parse("資料 #仕事 #急ぎ 確認")

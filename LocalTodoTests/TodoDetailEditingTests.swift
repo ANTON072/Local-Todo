@@ -17,7 +17,7 @@ final class TodoDetailEditingTests: XCTestCase {
         try? FileManager.default.removeItem(at: directory)
     }
 
-    // MARK: - タイトルの確定（Issue のケース）
+    // MARK: - タイトルの確定
 
     func testCommitTitleChangesTitleAndReturnsIt() throws {
         let store = makeStore()
@@ -166,7 +166,7 @@ final class TodoDetailEditingTests: XCTestCase {
         XCTAssertEqual(store.todos, before)
     }
 
-    // MARK: - タイトルの確定（自分で足したケース）
+    // MARK: - タイトルの確定（境目）
 
     func testCommitTitleKeepsOtherFieldsOfTodo() throws {
         let original = Todo(
@@ -210,7 +210,7 @@ final class TodoDetailEditingTests: XCTestCase {
     }
 
     func testCommitTitleWithUnknownIDReturnsTrimmedText() {
-        // 存在しない ID のときの戻り値は決めごとにない。欄に出す文字列として整えた文字列を返すと解釈する
+        // 存在しない ID のときは、欄に出す文字列として整えた文字列を返す
         let store = makeStore()
 
         let shown = store.commitTitle(id: UUID(), text: " 豆乳を買う ")
