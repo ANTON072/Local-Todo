@@ -42,7 +42,7 @@ final class DayChangeTests: XCTestCase {
         XCTAssertFalse(DayChange.hasChanged(from: before, to: after, calendar: losAngeles))
     }
 
-    // MARK: - 境目（同じ瞬間）
+    // MARK: - 同じ日の両端、日の違い
 
     func testStartOfDayToEndOfSameDayIsNotChanged() throws {
         let tokyo = calendar("Asia/Tokyo")
