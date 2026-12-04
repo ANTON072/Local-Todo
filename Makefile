@@ -25,7 +25,7 @@ check:
 generate:
 	xcodegen generate
 
-# Release ビルドして /Applications/LocalTodo.app に置く。
+# Release ビルドして ~/Applications/LocalTodo.app に置く。
 install:
 	@scripts/install.sh
 
