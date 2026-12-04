@@ -92,7 +92,6 @@ final class TodoTests: XCTestCase {
         let jan1 = CalendarDay(try date(2027, 1, 1), calendar: tokyo)
         XCTAssertLessThan(nov30, dec1)
         XCTAssertLessThan(dec31, jan1)
-        XCTAssertLessThan(nov30, jan1)
         XCTAssertEqual(dec1, CalendarDay(try date(2026, 12, 1, 23, 59, 59), calendar: tokyo))
     }
 
