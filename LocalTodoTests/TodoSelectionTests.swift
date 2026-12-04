@@ -148,7 +148,7 @@ final class TodoSelectionTests: XCTestCase {
     // MARK: - 保留中のあいだ残り、動いたら空になる
 
     func testSelectionStaysWhilePendingThenEmptiesAfterMovingToArchive() throws {
-        let timer = FakeTimer()
+        let timer = FakeGraceTimer(start: now)
         let (x, y) = (Todo(title: "X"), Todo(title: "Y"))
         let store = try makeStore([x, y], timer: timer)
         var selection = TodoSelection([x.id, y.id])
@@ -158,7 +158,7 @@ final class TodoSelectionTests: XCTestCase {
             TodoListKind.inbox.visibleTodoIDs(in: store, order: .dueDate, collapsedHeadings: [], now: now))
         XCTAssertEqual(selection.ids, [x.id, y.id])
 
-        timer.fire()
+        timer.advance(by: try XCTUnwrap(timer.lastDelay))
         selection.retainVisible(
             TodoListKind.inbox.visibleTodoIDs(in: store, order: .dueDate, collapsedHeadings: [], now: now))
         XCTAssertTrue(selection.ids.isEmpty)
@@ -312,7 +312,7 @@ final class TodoSelectionTests: XCTestCase {
             calendar: calendar)
     }
 
-    private func makeStore(_ todos: [Todo], timer: FakeTimer? = nil) throws -> TodoStore {
+    private func makeStore(_ todos: [Todo], timer: FakeGraceTimer? = nil) throws -> TodoStore {
         try Persistence.encode(todos).write(to: directory.appendingPathComponent("todos.json"))
         let now = self.now
         return TodoStore(
@@ -320,26 +320,7 @@ final class TodoSelectionTests: XCTestCase {
             now: { now },
             calendar: calendar,
             scheduleTimer: { delay, action in
-                timer?.schedule(action) ?? {}
+                timer?.schedule(after: delay, action) ?? {}
             })
-    }
-}
-
-/// 予約された処理を、`fire()` で動かす偽のタイマー。
-@MainActor
-private final class FakeTimer {
-    private var actions: [() -> Void] = []
-
-    func schedule(_ action: @escaping () -> Void) -> () -> Void {
-        actions = [action]
-        return { [weak self] in
-            MainActor.assumeIsolated { self?.actions = [] }
-        }
-    }
-
-    func fire() {
-        let pending = actions
-        actions = []
-        for action in pending { action() }
     }
 }
