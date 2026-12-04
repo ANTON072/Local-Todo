@@ -17,8 +17,19 @@ xcodebuild build \
 	-destination 'platform=macOS' \
 	-derivedDataPath "$derived_data"
 
-# 起動中のアプリを上書きすると壊れるので、先に終了を頼む。
-osascript -e 'tell application id "com.anton072.LocalTodo" to quit' >/dev/null 2>&1 || true
+# 起動中のアプリを上書きすると壊れ、古いビルドが動き続けるので、先に終了を頼む。
+# 終了要求に失敗するなどして終了を確かめられなければ、置き換えずに止める。
+if pgrep -x LocalTodo >/dev/null; then
+	osascript -e 'tell application id "com.anton072.LocalTodo" to quit' >/dev/null 2>&1 || true
+	for _ in $(seq 1 20); do
+		pgrep -x LocalTodo >/dev/null || break
+		sleep 0.5
+	done
+	if pgrep -x LocalTodo >/dev/null; then
+		echo "LocalTodo が終了しませんでした。手で終了してから再実行してください。" >&2
+		exit 1
+	fi
+fi
 
 # 古いビルドが混ざらないよう、いったん消してからコピーする。
 # rm は使わず trash に移す（グローバルの決まり）。なければ rm -rf に頼らず止める。
