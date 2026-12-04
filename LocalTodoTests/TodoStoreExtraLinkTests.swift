@@ -231,11 +231,14 @@ final class TodoStoreExtraLinkTests: XCTestCase {
     func testFetchResultOnlyReplacesTheLinkItWasFetchedFor() async throws {
         let todo = Todo(title: "資料")
         let store = try makeStore([todo])
+        let secondURL = url("https://b.com/2")
         store.addLink(id: todo.id, text: "https://a.com/1")
-        store.addLink(id: todo.id, text: "https://b.com/2")
+        store.addLink(id: todo.id, text: secondURL.absoluteString)
         await fetcher.waitForRequests(2)
 
-        fetcher.succeed(1, with: "B の題名")
+        // 取得の開始順は、追加リンクを足した順とは限らない。
+        let requestIndex = try XCTUnwrap(fetcher.requests.firstIndex(of: secondURL))
+        fetcher.succeed(requestIndex, with: "B の題名")
         await settle()
 
         XCTAssertEqual(store.todos.first?.links.map(\.displayName), ["a.com/1", "B の題名"])
