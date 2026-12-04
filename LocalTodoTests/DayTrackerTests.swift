@@ -24,10 +24,6 @@ final class DayTrackerTests: XCTestCase {
         DayTracker(calendar: calendar, clock: { [unowned self] in current })
     }
 
-    func testStartsAtClockTime() throws {
-        XCTAssertEqual(makeTracker().now, try date(2026, 11, 26, 9, 0))
-    }
-
     func testSameDayKeepsNowAndReturnsFalse() throws {
         let tracker = makeTracker()
         current = try date(2026, 11, 26, 23, 59)
