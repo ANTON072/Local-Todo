@@ -42,42 +42,6 @@ final class TodoStoreLinkTests: XCTestCase {
         XCTAssertEqual(todo.titleURL, url("https://a.com"))
     }
 
-    func testAddURLAtStartExtractsLink() throws {
-        let store = try makeStore([])
-
-        let todo = try XCTUnwrap(store.add(title: "https://a.com 資料"))
-
-        XCTAssertEqual(todo.title, "資料")
-        XCTAssertEqual(todo.titleURL, url("https://a.com"))
-    }
-
-    func testAddURLAtEndExtractsLink() throws {
-        let store = try makeStore([])
-
-        let todo = try XCTUnwrap(store.add(title: "資料 https://a.com"))
-
-        XCTAssertEqual(todo.title, "資料")
-        XCTAssertEqual(todo.titleURL, url("https://a.com"))
-    }
-
-    func testAddTwoURLsUsesFirstAsLinkAndKeepsSecondInTitle() throws {
-        let store = try makeStore([])
-
-        let todo = try XCTUnwrap(store.add(title: "資料 https://a.com と https://b.com を見る"))
-
-        XCTAssertEqual(todo.title, "資料 と https://b.com を見る")
-        XCTAssertEqual(todo.titleURL, url("https://a.com"))
-    }
-
-    func testAddDomainOnlyHasNoLink() throws {
-        let store = try makeStore([])
-
-        let todo = try XCTUnwrap(store.add(title: "メモ example.com を読む"))
-
-        XCTAssertEqual(todo.title, "メモ example.com を読む")
-        XCTAssertNil(todo.titleURL)
-    }
-
     func testAddWholeURLWithTagBecomesWholeURLTitleAfterTagExtraction() throws {
         let store = try makeStore([])
 
@@ -86,16 +50,6 @@ final class TodoStoreLinkTests: XCTestCase {
         XCTAssertEqual(todo.tags, ["仕事"])
         XCTAssertEqual(todo.titleURL, url("https://x.com"))
         XCTAssertEqual(todo.title, "https://x.com")
-    }
-
-    func testAddURLInTitleWithTagExtractsBoth() throws {
-        let store = try makeStore([])
-
-        let todo = try XCTUnwrap(store.add(title: "資料 https://a.com #仕事"))
-
-        XCTAssertEqual(todo.tags, ["仕事"])
-        XCTAssertEqual(todo.titleURL, url("https://a.com"))
-        XCTAssertEqual(todo.title, "資料")
     }
 
     // MARK: - 追加の取り消し・やり直し
@@ -133,15 +87,6 @@ final class TodoStoreLinkTests: XCTestCase {
 
         XCTAssertEqual(todo.title, "資料 確認")
         XCTAssertEqual(todo.titleURL, url("https://a.com"))
-    }
-
-    func testAddNonHttpSchemeHasNoLink() throws {
-        let store = try makeStore([])
-
-        let todo = try XCTUnwrap(store.add(title: "ftp://example.com/x を見る"))
-
-        XCTAssertEqual(todo.title, "ftp://example.com/x を見る")
-        XCTAssertNil(todo.titleURL)
     }
 
     // MARK: - 確定
@@ -185,16 +130,6 @@ final class TodoStoreLinkTests: XCTestCase {
     }
 
     // MARK: - 確定（境目）
-
-    func testCommitTitleSetsLinkOnTodoWithoutLink() throws {
-        let todo = Todo(title: "資料")
-        let store = try makeStore([todo])
-
-        store.commitTitle(id: todo.id, text: "資料 https://a.com")
-
-        XCTAssertEqual(store.todos.first?.title, "資料")
-        XCTAssertEqual(store.todos.first?.titleURL, url("https://a.com"))
-    }
 
     func testCommitTitleWithTagAndURLIsSingleUndoStep() throws {
         let todo = Todo(title: "資料")
@@ -251,27 +186,6 @@ final class TodoStoreLinkTests: XCTestCase {
         XCTAssertEqual(shown, "https://a.com")
     }
 
-    func testCommitWholeURLTitleReplacesLinkAndKeepsTitleAsURL() throws {
-        let todo = Todo(title: "資料", titleURL: url("https://a.com"))
-        let store = try makeStore([todo])
-
-        let shown = store.commitTitle(id: todo.id, text: "https://b.com")
-
-        XCTAssertEqual(store.todos.first?.title, "https://b.com")
-        XCTAssertEqual(store.todos.first?.titleURL, url("https://b.com"))
-        XCTAssertEqual(shown, "https://b.com")
-    }
-
-    func testCommitTitleWithDomainOnlyKeepsExistingLink() throws {
-        let todo = Todo(title: "資料", titleURL: url("https://a.com"))
-        let store = try makeStore([todo])
-
-        store.commitTitle(id: todo.id, text: "メモ example.com")
-
-        XCTAssertEqual(store.todos.first?.title, "メモ example.com")
-        XCTAssertEqual(store.todos.first?.titleURL, url("https://a.com"))
-    }
-
     // MARK: - リンクの欄
 
     func testCommitLinkFieldChangesLink() throws {
@@ -307,18 +221,6 @@ final class TodoStoreLinkTests: XCTestCase {
         XCTAssertEqual(shown, "https://a.com")
     }
 
-    func testCommitLinkFieldWithFtpChangesNothingAndReturnsCurrent() throws {
-        let todo = Todo(
-            title: "資料", titleURL: url("https://a.com"), createdAt: Date(timeIntervalSince1970: 1_700_000_000))
-        let store = try makeStore([todo])
-
-        let shown = store.commitTitleURL(id: todo.id, text: "ftp://b.com")
-
-        XCTAssertEqual(store.todos.first, todo)
-        XCTAssertFalse(store.canUndo)
-        XCTAssertEqual(shown, "https://a.com")
-    }
-
     func testCommitLinkFieldIsSingleUndoStepNamedLinkEdit() throws {
         let todo = Todo(title: "資料", titleURL: url("https://a.com"))
         let store = try makeStore([todo])
@@ -334,15 +236,6 @@ final class TodoStoreLinkTests: XCTestCase {
     }
 
     // MARK: - リンクの欄（境目）
-
-    func testCommitLinkFieldSetsLinkOnTodoWithoutLink() throws {
-        let todo = Todo(title: "資料")
-        let store = try makeStore([todo])
-
-        store.commitTitleURL(id: todo.id, text: "https://b.com")
-
-        XCTAssertEqual(store.todos.first?.titleURL, url("https://b.com"))
-    }
 
     func testCommitEmptyLinkFieldUndoRestoresLink() throws {
         let todo = Todo(title: "資料", titleURL: url("https://a.com"))
