@@ -213,7 +213,7 @@ final class TodoCompletionTests: XCTestCase {
         XCTAssertFalse(store.isShownCompleted(id: a.id))
     }
 
-    // MARK: - 境目（追加）
+    // MARK: - isShownCompleted・saveNow・組み合わせ・確定後の再操作
 
     func testIsShownCompletedIsFalseForUnknownID() throws {
         let store = try makeStore([Todo(title: "A")])
