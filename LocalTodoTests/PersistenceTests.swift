@@ -64,8 +64,10 @@ final class PersistenceTests: XCTestCase {
         let todo = Todo(title: "見積確認", createdAt: Date(timeIntervalSince1970: 1_764_050_000.5))
         makePersistence().saveNow([todo])
 
-        let text = try String(contentsOf: fileURL, encoding: .utf8)
-        XCTAssertTrue(text.contains(#""createdAt" : "2025-11-25T05:53:20.500Z""#), text)
+        let json = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: Data(contentsOf: fileURL)) as? [String: Any])
+        let first = try XCTUnwrap((json["todos"] as? [[String: Any]])?.first)
+        XCTAssertEqual(first["createdAt"] as? String, "2025-11-25T05:53:20.500Z")
     }
 
     // MARK: - 時刻を持っていたころの期限日
