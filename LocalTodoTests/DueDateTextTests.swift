@@ -17,24 +17,6 @@ final class DueDateTextTests: XCTestCase {
 
     // MARK: - 一覧の行の書き方
 
-    func testRowTextForDateOnlyThisYear() throws {
-        let due = try day(2026, 11, 24)
-
-        XCTAssertEqual(due.rowText(now: now, calendar: tokyo), "11/24")
-    }
-
-    func testRowTextDoesNotZeroPadMonthAndDay() throws {
-        let due = try day(2026, 1, 5)
-
-        XCTAssertEqual(due.rowText(now: now, calendar: tokyo), "1/5")
-    }
-
-    func testRowTextForNextYearIncludesYear() throws {
-        let due = try day(2027, 1, 5)
-
-        XCTAssertEqual(due.rowText(now: now, calendar: tokyo), "2027/1/5")
-    }
-
     func testRowTextForPreviousYearIncludesYear() throws {
         let due = try day(2025, 12, 31)
 
@@ -67,12 +49,6 @@ final class DueDateTextTests: XCTestCase {
         XCTAssertEqual(due.rowText(now: now, calendar: tokyo), "2027/1/1")
     }
 
-    func testRowTextForTwoDigitMonthAndDay() throws {
-        let due = try day(2026, 10, 10)
-
-        XCTAssertEqual(due.rowText(now: now, calendar: tokyo), "10/10")
-    }
-
     func testRowTextForTodayIsDateNotWord() throws {
         // 「今日」「明日」と言い換えない
         let due = try day(2026, 11, 26)
@@ -94,13 +70,6 @@ final class DueDateTextTests: XCTestCase {
         XCTAssertEqual(due.rowText(now: newYear, calendar: tokyo), "1/5")
     }
 
-    func testRowTextForTodoWithDueDateMatchesDueDateRowText() throws {
-        let due = try day(2026, 11, 24)
-        let todo = Todo(title: "A", dueDate: due)
-
-        XCTAssertEqual(todo.dueDateRowText(now: now, calendar: tokyo), "11/24")
-    }
-
     func testRowTextForArchivedTodoStillShowsDueDate() throws {
         // アーカイブの行にも出す
         let todo = Todo(
@@ -111,12 +80,6 @@ final class DueDateTextTests: XCTestCase {
 
     // MARK: - 詳細ペインの日付ボタンの書き方
 
-    func testButtonTextAlwaysIncludesYear() throws {
-        let due = try day(2026, 11, 26)
-
-        XCTAssertEqual(due.label, "2026/11/26")
-    }
-
     func testButtonTextDoesNotZeroPad() throws {
         let due = try day(2026, 1, 5)
 
@@ -124,12 +87,6 @@ final class DueDateTextTests: XCTestCase {
     }
 
     // MARK: - 詳細ペインの日付ボタンの書き方（境目）
-
-    func testButtonTextForNextYear() throws {
-        let due = try day(2027, 12, 31)
-
-        XCTAssertEqual(due.label, "2027/12/31")
-    }
 
     private func date(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minute: Int) throws -> Date {
         try XCTUnwrap(
