@@ -67,7 +67,7 @@ final class TodoStoreLinkTests: XCTestCase {
         XCTAssertEqual(store.todos.first?.titleURL, url("https://a.com"))
     }
 
-    // MARK: - 追加（境目）
+    // MARK: - 追加（取り消しの単位・改行）
 
     func testAddWithLinkAndTagIsSingleUndoStepNamedAdd() throws {
         let store = try makeStore([])
@@ -129,7 +129,7 @@ final class TodoStoreLinkTests: XCTestCase {
         XCTAssertEqual(store.todos.first?.titleURL, url("https://b.com"))
     }
 
-    // MARK: - 確定（境目）
+    // MARK: - 確定（タグと一緒・変更なしの扱い）
 
     func testCommitTitleWithTagAndURLIsSingleUndoStep() throws {
         let todo = Todo(title: "資料")
@@ -235,7 +235,7 @@ final class TodoStoreLinkTests: XCTestCase {
         XCTAssertEqual(store.todos.first?.titleURL, url("https://b.com"))
     }
 
-    // MARK: - リンクの欄（境目）
+    // MARK: - リンクの欄（取り消し・変更なしの扱い）
 
     func testCommitEmptyLinkFieldUndoRestoresLink() throws {
         let todo = Todo(title: "資料", titleURL: url("https://a.com"))
