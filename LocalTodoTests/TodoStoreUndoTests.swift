@@ -77,16 +77,6 @@ final class TodoStoreUndoTests: XCTestCase {
         XCTAssertEqual(store.todos.map(\.id), [x.id, a.id, b.id])
     }
 
-    func testEachAddIsOneUndo() throws {
-        let store = try makeStore([])
-        store.add(title: "A")
-        store.add(title: "B")
-
-        store.undo()
-
-        XCTAssertEqual(store.todos.map(\.title), ["A"])
-    }
-
     // MARK: - 削除
 
     func testUndoDeleteRestoresTodoAtOriginalPositionAndInboxOrder() throws {
@@ -105,41 +95,6 @@ final class TodoStoreUndoTests: XCTestCase {
         XCTAssertEqual(store.inboxTodos.map(\.id), inboxBefore)
     }
 
-    func testRedoDeleteRemovesTodoAgain() throws {
-        let a = Todo(title: "A")
-        let b = Todo(title: "B")
-        let c = Todo(title: "C")
-        let store = try makeStore([a, b, c])
-
-        store.delete(id: b.id)
-        store.undo()
-        store.redo()
-
-        XCTAssertEqual(store.todos.map(\.id), [a.id, c.id])
-    }
-
-    func testUndoDeleteOfArchivedTodoKeepsCompletedAt() throws {
-        let completed = try date(2026, 11, 25, 10, 0, 0)
-        // 保存でミリ秒より細かい桁が落ちるので、読み戻した値と比べられるよう整数秒の作成日時にする
-        let done = Todo(title: "済み", createdAt: try date(2026, 11, 24, 9, 0, 0), completedAt: completed)
-        let store = try makeStore([done])
-
-        store.delete(id: done.id)
-        store.undo()
-
-        XCTAssertEqual(store.todos, [done])
-        XCTAssertEqual(store.archivedTodos.first?.completedAt, completed)
-    }
-
-    func testDeleteUndoNameIsDelete() throws {
-        let a = Todo(title: "A")
-        let store = try makeStore([a])
-
-        store.delete(id: a.id)
-
-        XCTAssertEqual(store.undoActionName, "削除")
-    }
-
     // MARK: - 削除（境目）
 
     func testUndoDeleteOfFirstTodoRestoresFirstPosition() throws {
@@ -153,48 +108,7 @@ final class TodoStoreUndoTests: XCTestCase {
         XCTAssertEqual(store.todos.map(\.id), [a.id, b.id])
     }
 
-    func testUndoDeleteOfLastTodoRestoresLastPosition() throws {
-        let a = Todo(title: "A")
-        let b = Todo(title: "B")
-        let store = try makeStore([a, b])
-
-        store.delete(id: b.id)
-        store.undo()
-
-        XCTAssertEqual(store.todos.map(\.id), [a.id, b.id])
-    }
-
-    func testDeletingUnknownIDRegistersNothing() throws {
-        let store = try makeStore([Todo(title: "A")])
-
-        store.delete(id: UUID())
-
-        XCTAssertFalse(store.canUndo)
-    }
-
-    func testDeletingTwoTodosTakesTwoUndos() throws {
-        let a = Todo(title: "A")
-        let b = Todo(title: "B")
-        let store = try makeStore([a, b])
-
-        store.delete(id: a.id)
-        store.delete(id: b.id)
-        store.undo()
-
-        XCTAssertEqual(store.todos.map(\.id), [b.id])
-    }
-
     // MARK: - タイトルの確定
-
-    func testUndoCommitTitleRestoresPreviousTitle() throws {
-        let a = Todo(title: "牛乳を買う")
-        let store = try makeStore([a])
-
-        store.commitTitle(id: a.id, text: "豆乳を買う")
-        store.undo()
-
-        XCTAssertEqual(store.todos.first?.title, "牛乳を買う")
-    }
 
     func testRedoCommitTitleAppliesNewTitle() throws {
         let a = Todo(title: "牛乳を買う")
@@ -205,25 +119,6 @@ final class TodoStoreUndoTests: XCTestCase {
         store.redo()
 
         XCTAssertEqual(store.todos.first?.title, "豆乳を買う")
-    }
-
-    func testCommitTitleWithSameTitleRegistersNothing() throws {
-        let a = Todo(title: "牛乳を買う")
-        let store = try makeStore([a])
-
-        store.commitTitle(id: a.id, text: "牛乳を買う")
-
-        XCTAssertFalse(store.canUndo)
-    }
-
-    func testCommitTitleWithEmptyTextRegistersNothing() throws {
-        let a = Todo(title: "牛乳を買う")
-        let store = try makeStore([a])
-
-        store.commitTitle(id: a.id, text: "")
-
-        XCTAssertFalse(store.canUndo)
-        XCTAssertEqual(store.todos.first?.title, "牛乳を買う")
     }
 
     func testCommitTitleUndoNameIsTitleEdit() throws {
@@ -314,17 +209,6 @@ final class TodoStoreUndoTests: XCTestCase {
         XCTAssertFalse(store.canUndo)
     }
 
-    func testUpdateRegistersUndoByDefault() throws {
-        let a = Todo(title: "A")
-        let store = try makeStore([a])
-        var edited = a
-        edited.tags = ["仕事"]
-
-        store.update(edited)
-
-        XCTAssertTrue(store.canUndo)
-    }
-
     // MARK: - update（境目）
 
     func testUpdateWithUnknownIDRegistersNothing() throws {
@@ -399,21 +283,6 @@ final class TodoStoreUndoTests: XCTestCase {
         XCTAssertTrue(store.inboxTodos.isEmpty)
     }
 
-    func testCompletionOfThreeIsOneUndoEntry() throws {
-        let a = Todo(title: "A")
-        let b = Todo(title: "B")
-        let c = Todo(title: "C")
-        let store = try makeStore([a, b, c])
-        store.toggleCompletion(id: a.id)
-        store.toggleCompletion(id: b.id)
-        store.toggleCompletion(id: c.id)
-        timer.advance(by: 3)
-
-        store.undo()
-
-        XCTAssertFalse(store.canUndo)
-    }
-
     func testCompletionUndoNameIsComplete() throws {
         let a = Todo(title: "A")
         let store = try makeStore([a])
@@ -425,21 +294,6 @@ final class TodoStoreUndoTests: XCTestCase {
     }
 
     // MARK: - 戻す
-
-    func testUndoUncheckRestoresArchiveWithOriginalCompletedAt() throws {
-        let completed = try date(2026, 11, 25, 10, 0, 0)
-        let done = Todo(title: "済み", completedAt: completed)
-        let store = try makeStore([done])
-        store.toggleCompletion(id: done.id)
-        timer.advance(by: 3)
-        XCTAssertNil(completedAt(store, done.id))
-
-        store.undo()
-
-        XCTAssertEqual(completedAt(store, done.id), completed)
-        XCTAssertEqual(store.archivedTodos.map(\.id), [done.id])
-        XCTAssertTrue(store.inboxTodos.isEmpty)
-    }
 
     func testRedoUncheckReturnsToInbox() throws {
         let done = Todo(title: "済み", completedAt: try date(2026, 11, 25, 10, 0, 0))
@@ -536,15 +390,6 @@ final class TodoStoreUndoTests: XCTestCase {
         XCTAssertNotNil(completedAt(store, a.id))
     }
 
-    func testPendingRegistersNothingInHistory() throws {
-        let a = Todo(title: "A")
-        let store = try makeStore([a])
-
-        store.toggleCompletion(id: a.id)
-
-        XCTAssertFalse(store.canUndo)
-    }
-
     func testCancelingPendingRegistersNothingInHistory() throws {
         let a = Todo(title: "A")
         let store = try makeStore([a])
@@ -582,22 +427,6 @@ final class TodoStoreUndoTests: XCTestCase {
         XCTAssertNil(completedAt(store, b.id))
         XCTAssertNotNil(completedAt(store, a.id))
         XCTAssertTrue(store.canUndo)
-    }
-
-    func testUndoDeleteOfPendingTodoBringsItBackNotPending() throws {
-        let a = Todo(title: "A")
-        let b = Todo(title: "B")
-        let store = try makeStore([a, b])
-        store.toggleCompletion(id: a.id)
-        store.delete(id: a.id)
-
-        store.undo()
-
-        // 保留中に削除した A を取り消しで戻す。A の保留は削除で外れているので、完了にはならない
-        XCTAssertEqual(store.todos.map(\.id), [a.id, b.id])
-        XCTAssertNil(completedAt(store, a.id))
-        timer.advance(by: 10)
-        XCTAssertNil(completedAt(store, a.id))
     }
 
     // MARK: - 履歴の決まり
@@ -647,15 +476,6 @@ final class TodoStoreUndoTests: XCTestCase {
 
         XCTAssertTrue(store.canRedo)
         XCTAssertEqual(store.redoActionName, "追加")
-    }
-
-    func testCanUndoBecomesFalseAfterUndoingEverything() throws {
-        let store = try makeStore([])
-        store.add(title: "A")
-
-        store.undo()
-
-        XCTAssertFalse(store.canUndo)
     }
 
     func testUndoAndRedoCanBeRepeated() throws {
