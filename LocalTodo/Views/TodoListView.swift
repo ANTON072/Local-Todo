@@ -258,18 +258,19 @@ struct TodoListView: View {
             isOutsideFilter: filter.isOutsideFilter(todo, keeping: keptIDs, now: now, calendar: store.calendar),
             onToggle: { store.toggleCompletion(id: todo.id) }
         )
-        .padding(.horizontal, 6)
-        .padding(.vertical, 8)
-        .listRowSeparator(.hidden)
-        .listRowBackground(card(isSelected: selection.contains(todo.id), showsPastDueBar: emphasis == .pastDue))
-        .background(SelectionHighlightRemover())
         // ダブルクリックでリンクを開く。単なるクリック（選択）の邪魔をしないよう、同時に受ける。
-        // ⌘クリックは複数選択に使うので、リンクを開く操作には使わない
+        // ⌘クリックは複数選択に使うので、リンクを開く操作には使わない。
+        // `.listRowBackground` や `.background` の外側に付けると、タグつきの行のクリックを奪って選択できなくなる
         .simultaneousGesture(
             TapGesture(count: 2).onEnded {
                 if let url = todo.openableTitleURL { NSWorkspace.shared.open(url) }
             }
         )
+        .padding(.horizontal, 6)
+        .padding(.vertical, 8)
+        .listRowSeparator(.hidden)
+        .listRowBackground(card(isSelected: selection.contains(todo.id), showsPastDueBar: emphasis == .pastDue))
+        .background(SelectionHighlightRemover())
         .contextMenu {
             // 選択の中の行なら選択全体、外の行ならその1件だけが対象（選択は変えない）
             let targets = TodoSelection(selection).contextMenuTargets(rightClicked: todo.id)
