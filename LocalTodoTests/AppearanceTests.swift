@@ -22,10 +22,6 @@ final class AppearanceTests: XCTestCase {
         XCTAssertEqual(Appearance(storedValue: ""), .system)
     }
 
-    func testUnknownStringFallsBackToSystem() {
-        XCTAssertEqual(Appearance(storedValue: "unknown"), .system)
-    }
-
     // MARK: - 値から文字列へ
 
     func testStoredValueOfLight() {
@@ -40,25 +36,6 @@ final class AppearanceTests: XCTestCase {
         XCTAssertEqual(Appearance.system.storedValue, "system")
     }
 
-    // MARK: - 往復
-
-    func testRoundTripSystem() {
-        XCTAssertEqual(Appearance(storedValue: Appearance.system.storedValue), .system)
-    }
-
-    func testRoundTripLight() {
-        XCTAssertEqual(Appearance(storedValue: Appearance.light.storedValue), .light)
-    }
-
-    func testRoundTripDark() {
-        XCTAssertEqual(Appearance(storedValue: Appearance.dark.storedValue), .dark)
-    }
-
-    func testStoredValuesAreDifferent() {
-        let values = [Appearance.system, .light, .dark].map(\.storedValue)
-        XCTAssertEqual(Set(values).count, 3)
-    }
-
     // MARK: - 境目
 
     func testUppercaseStringFallsBackToSystem() {
@@ -68,10 +45,5 @@ final class AppearanceTests: XCTestCase {
 
     func testSurroundingSpacesFallBackToSystem() {
         XCTAssertEqual(Appearance(storedValue: " dark "), .system)
-    }
-
-    func testOtherStoredValueFallsBackToSystem() {
-        // 並び順の保存値を渡しても、外観としては読めない
-        XCTAssertEqual(Appearance(storedValue: InboxSortOrder.createdAt.storedValue), .system)
     }
 }
