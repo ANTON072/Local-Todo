@@ -75,7 +75,7 @@ final class TodoStoreTagTests: XCTestCase {
         XCTAssertEqual(todo.tags, ["Work"])
     }
 
-    // MARK: - 追加・書き方をそろえる（境目）
+    // MARK: - 追加・書き方をそろえる・入力の整え
 
     func testAddTreatsFullWidthLettersAsDifferentTag() throws {
         let store = try makeStore([Todo(title: "a", tags: ["Ｗork"])])
@@ -168,7 +168,7 @@ final class TodoStoreTagTests: XCTestCase {
         XCTAssertEqual(shown, "企画書")
     }
 
-    // MARK: - 確定（境目）
+    // MARK: - 確定・タイトルとタグの組み合わせ
 
     func testCommitTitleChangesTitleAndAddsTagInOneUndoStep() throws {
         let todo = Todo(title: "企画書")
