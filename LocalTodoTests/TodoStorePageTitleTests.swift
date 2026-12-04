@@ -272,18 +272,6 @@ final class TodoStorePageTitleTests: XCTestCase {
         XCTAssertEqual(store.todos.first?.title, "自分で書いたタイトル")
     }
 
-    func testResultIsDiscardedWhenTodoWasUndoneAndDoesNotComeBack() async throws {
-        let store = try makeStore([])
-        store.add(title: "https://example.com/a")
-        await fetcher.waitForRequests(1)
-        store.undo()
-
-        fetcher.succeed(0, with: "ページの題名")
-        await settle()
-
-        XCTAssertTrue(store.todos.isEmpty)
-    }
-
     func testResultIsDiscardedWhenLinkChangedToAnotherURL() async throws {
         let store = try makeStore([])
         let todo = try XCTUnwrap(store.add(title: "https://example.com/a"))
@@ -381,6 +369,7 @@ final class TodoStorePageTitleTests: XCTestCase {
         fetcher.succeed(0, with: "ページの題名")
         await settle()
 
+        XCTAssertTrue(store.todos.isEmpty)
         XCTAssertTrue(store.canRedo)
         store.redo()
         XCTAssertEqual(store.todos.first?.id, added.id)
