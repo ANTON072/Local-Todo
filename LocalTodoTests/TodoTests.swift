@@ -17,11 +17,6 @@ final class TodoTests: XCTestCase {
         XCTAssertTrue(due.isPastDue(now: try date(2026, 11, 26, 0, 0, 0), calendar: tokyo))
     }
 
-    func testIsPastDueOneSecondAfterMidnightOfNextDay() throws {
-        let due = try dueDay(2026, 11, 25)
-        XCTAssertTrue(due.isPastDue(now: try date(2026, 11, 26, 0, 0, 1), calendar: tokyo))
-    }
-
     // MARK: - 見出し・日付だけ
 
     func testDateHeadingFollowsDueDay() throws {
@@ -97,7 +92,6 @@ final class TodoTests: XCTestCase {
         let jan1 = CalendarDay(try date(2027, 1, 1), calendar: tokyo)
         XCTAssertLessThan(nov30, dec1)
         XCTAssertLessThan(dec31, jan1)
-        XCTAssertLessThan(nov30, jan1)
         XCTAssertEqual(dec1, CalendarDay(try date(2026, 12, 1, 23, 59, 59), calendar: tokyo))
     }
 

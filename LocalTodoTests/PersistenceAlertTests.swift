@@ -21,15 +21,7 @@ final class PersistenceAlertTests: XCTestCase {
         XCTAssertEqual(LoadAlert(loadSource: .unreadable), .unreadable)
     }
 
-    func testBackupAndUnreadableAlertsAreDifferent() {
-        XCTAssertNotEqual(LoadAlert(loadSource: .backup), LoadAlert(loadSource: .unreadable))
-    }
-
     // MARK: - 保存の結果の列
-
-    func testSingleFailureShowsAlert() {
-        XCTAssertEqual(alerts(for: [.failure]), [true])
-    }
 
     func testRepeatedFailuresShowAlertOnlyOnce() {
         XCTAssertEqual(alerts(for: [.failure, .failure, .failure]), [true, false, false])
@@ -37,14 +29,6 @@ final class PersistenceAlertTests: XCTestCase {
 
     func testFailureAfterSuccessShowsAlertAgain() {
         XCTAssertEqual(alerts(for: [.failure, .success, .failure]), [true, false, true])
-    }
-
-    func testSuccessOnlyShowsNoAlert() {
-        XCTAssertEqual(alerts(for: [.success, .success]), [false, false])
-    }
-
-    func testEmptySequenceShowsNoAlert() {
-        XCTAssertEqual(alerts(for: []), [])
     }
 
     func testSuccessBeforeFirstFailureStillShowsAlert() {

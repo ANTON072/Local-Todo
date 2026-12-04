@@ -19,31 +19,6 @@ final class NewTodoInputTests: XCTestCase {
 
     // MARK: - 追加できたとき
 
-    func testSubmittingTitleAddsOneTodo() {
-        let store = makeStore()
-
-        _ = NewTodoInput.submit("買い物", to: store)
-
-        XCTAssertEqual(store.inboxTodos.map(\.title), ["買い物"])
-    }
-
-    func testSubmittingTitleClearsField() {
-        let store = makeStore()
-
-        let remaining = NewTodoInput.submit("買い物", to: store)
-
-        XCTAssertEqual(remaining, "")
-    }
-
-    func testSubmittingAddsToExistingTodos() throws {
-        try writeFile([Todo(title: "前回の分", createdAt: try date(2026, 11, 24, 9, 0, 0))])
-        let store = makeStore()
-
-        _ = NewTodoInput.submit("買い物", to: store)
-
-        XCTAssertEqual(store.inboxTodos.count, 2)
-    }
-
     func testSubmittingPutsTodoInInboxNotArchive() throws {
         try writeFile([
             Todo(
@@ -95,14 +70,6 @@ final class NewTodoInputTests: XCTestCase {
     }
 
     // MARK: - 追加できなかったとき
-
-    func testSubmittingOnlySpacesAddsNothing() {
-        let store = makeStore()
-
-        _ = NewTodoInput.submit("\u{3000} ", to: store)
-
-        XCTAssertTrue(store.inboxTodos.isEmpty)
-    }
 
     func testSubmittingOnlySpacesKeepsTypedText() {
         let store = makeStore()

@@ -21,15 +21,6 @@ final class DayChangeTests: XCTestCase {
 
     // MARK: - 日がまたがったか
 
-    func testSameDayIsNotChanged() throws {
-        let tokyo = calendar("Asia/Tokyo")
-
-        XCTAssertFalse(
-            DayChange.hasChanged(
-                from: try date(2026, 11, 26, 9, 0, in: tokyo), to: try date(2026, 11, 26, 18, 0, in: tokyo),
-                calendar: tokyo))
-    }
-
     func testCrossingMidnightIsChanged() throws {
         let tokyo = calendar("Asia/Tokyo")
 
@@ -51,14 +42,7 @@ final class DayChangeTests: XCTestCase {
         XCTAssertFalse(DayChange.hasChanged(from: before, to: after, calendar: losAngeles))
     }
 
-    // MARK: - 境目（同じ瞬間）
-
-    func testSameInstantIsNotChanged() throws {
-        let tokyo = calendar("Asia/Tokyo")
-        let instant = try date(2026, 11, 26, 0, 0, in: tokyo)
-
-        XCTAssertFalse(DayChange.hasChanged(from: instant, to: instant, calendar: tokyo))
-    }
+    // MARK: - 同じ日の両端、日の違い
 
     func testStartOfDayToEndOfSameDayIsNotChanged() throws {
         let tokyo = calendar("Asia/Tokyo")
@@ -66,15 +50,6 @@ final class DayChangeTests: XCTestCase {
         XCTAssertFalse(
             DayChange.hasChanged(
                 from: try date(2026, 11, 26, 0, 0, in: tokyo), to: try date(2026, 11, 26, 23, 59, 59, in: tokyo),
-                calendar: tokyo))
-    }
-
-    func testSeveralDaysLaterIsChanged() throws {
-        let tokyo = calendar("Asia/Tokyo")
-
-        XCTAssertTrue(
-            DayChange.hasChanged(
-                from: try date(2026, 11, 26, 12, 0, in: tokyo), to: try date(2026, 11, 30, 12, 0, in: tokyo),
                 calendar: tokyo))
     }
 

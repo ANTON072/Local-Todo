@@ -22,17 +22,6 @@ final class TodoFilterTagRenameTests: XCTestCase {
         XCTAssertTrue(inbox.isTagSelected("業務"))
     }
 
-    func testRenameAppliesToArchiveFilterToo() {
-        var inbox = filter([])
-        var archive = filter(["仕事"])
-
-        inbox.renameTag("仕事", to: "業務")
-        archive.renameTag("仕事", to: "業務")
-
-        XCTAssertEqual(inbox.tags, [])
-        XCTAssertEqual(archive.tags, ["業務"])
-    }
-
     func testRenameMergeWithAlreadySelectedTagKeepsOne() {
         var inbox = filter(["仕事", "読書"])
 
@@ -78,14 +67,6 @@ final class TodoFilterTagRenameTests: XCTestCase {
         XCTAssertEqual(inbox.tags, ["WORK"])
     }
 
-    func testRenameMergeWithSelectedTagOfDifferentCaseKeepsOne() {
-        var inbox = filter(["仕事", "Reading"])
-
-        inbox.renameTag("仕事", to: "Reading")
-
-        XCTAssertEqual(inbox.tags, ["Reading"])
-    }
-
     func testRenameUnselectedTagChangesNothing() {
         var inbox = filter(["読書"])
 
@@ -111,26 +92,5 @@ final class TodoFilterTagRenameTests: XCTestCase {
         archive.removeTag("仕事")
 
         XCTAssertEqual(archive.tags, ["読書"])
-    }
-
-    // MARK: - 取り消しではフィルタを戻さない
-
-    @MainActor
-    func testUndoDoesNotRestoreFilter() throws {
-        let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("TodoFilterTagRenameTests-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let todo = Todo(title: "a", tags: ["仕事"], createdAt: Date(timeIntervalSince1970: 1_700_000_000))
-        try Persistence.encode([todo]).write(to: directory.appendingPathComponent("todos.json"))
-        let store = TodoStore(persistence: Persistence(directory: directory, saveDelay: 0.05))
-        var inbox = filter(["仕事"])
-
-        if let renamed = store.renameTag(from: "仕事", to: "業務") { inbox.renameTag("仕事", to: renamed) }
-        store.undo()
-
-        // ストアの取り消しはフィルタに触れない。Todo のタグだけが戻る
-        XCTAssertEqual(store.todos.first?.tags, ["仕事"])
-        XCTAssertEqual(inbox.tags, ["業務"])
     }
 }

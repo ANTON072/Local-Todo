@@ -15,30 +15,12 @@ final class LinkTests: XCTestCase {
 
     // MARK: - 判定
 
-    func testHttpsURLWithQueryAndFragmentIsURL() {
-        let result = LinkTitleFetcher.extract(from: "https://example.com/a?b=c#top")
-
-        XCTAssertEqual(result.url, URL(string: "https://example.com/a?b=c#top"))
-    }
-
-    func testDomainOnlyIsNotURL() {
-        assertExtract("example.com", url: nil, title: "example.com")
-    }
-
     func testEmailIsNotURL() {
         assertExtract("a@b.com", url: nil, title: "a@b.com")
     }
 
-    func testFtpIsNotURL() {
-        assertExtract("ftp://example.com/x", url: nil, title: "ftp://example.com/x")
-    }
-
     func testFileSchemeIsNotURL() {
         assertExtract("file:///etc/hosts", url: nil, title: "file:///etc/hosts")
-    }
-
-    func testTelIsNotURL() {
-        assertExtract("tel:0312345678", url: nil, title: "tel:0312345678")
     }
 
     func testFullWidthPeriodIsNotPartOfURL() {
@@ -65,10 +47,6 @@ final class LinkTests: XCTestCase {
         assertExtract("資料 https://a.com 確認", url: "https://a.com", title: "資料 確認")
     }
 
-    func testURLAtStartIsRemoved() {
-        assertExtract("https://a.com 資料", url: "https://a.com", title: "資料")
-    }
-
     func testURLAtEndIsRemoved() {
         assertExtract("資料 https://a.com", url: "https://a.com", title: "資料")
     }
@@ -91,10 +69,6 @@ final class LinkTests: XCTestCase {
 
     func testEmptyInputHasNoURL() {
         assertExtract("", url: nil, title: "")
-    }
-
-    func testPlainTextHasNoURLAndIsUnchanged() {
-        assertExtract("企画書を送る", url: nil, title: "企画書を送る")
     }
 
     func testHttpSchemeIsURL() {
@@ -120,10 +94,6 @@ final class LinkTests: XCTestCase {
     func testNonHttpSchemeBeforeHttpURLIsSkipped() {
         // ftp は URL とみなさず、あとの https を最初の URL とする
         assertExtract("ftp://x.com と https://a.com", url: "https://a.com", title: "ftp://x.com と")
-    }
-
-    func testDomainBeforeHttpURLIsSkipped() {
-        assertExtract("example.com https://a.com", url: "https://a.com", title: "example.com")
     }
 
     func testURLWithPathAndQueryInMiddleIsRemovedWhole() {

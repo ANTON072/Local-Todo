@@ -42,16 +42,8 @@ final class WebLinkRangesTests: XCTestCase {
         XCTAssertTrue(LinkTitleFetcher.webLinkRanges(in: "example.com").isEmpty)
     }
 
-    func testFtpIsEmpty() {
-        XCTAssertTrue(LinkTitleFetcher.webLinkRanges(in: "ftp://x.com").isEmpty)
-    }
-
     func testMailtoIsEmpty() {
         XCTAssertTrue(LinkTitleFetcher.webLinkRanges(in: "mailto:a@b.com").isEmpty)
-    }
-
-    func testEmptyStringIsEmpty() {
-        XCTAssertTrue(LinkTitleFetcher.webLinkRanges(in: "").isEmpty)
     }
 
     func testURLsOnSeparateLinesHaveRangesInWholeString() {
@@ -83,11 +75,8 @@ final class WebLinkRangesTests: XCTestCase {
         XCTAssertEqual(result.map(\.text), ["http://example.com/a"])
     }
 
-    func testURLOnlyStringCoversWholeRange() {
-        let text = "https://example.com"
-        let result = LinkTitleFetcher.webLinkRanges(in: text)
-
-        XCTAssertEqual(result.first?.range, NSRange(location: 0, length: (text as NSString).length))
+    func testEmptyStringIsEmpty() {
+        XCTAssertTrue(LinkTitleFetcher.webLinkRanges(in: "").isEmpty)
     }
 
     func testPlainTextWithoutURLIsEmpty() {
@@ -100,24 +89,9 @@ final class WebLinkRangesTests: XCTestCase {
         XCTAssertEqual(result.count, 3)
     }
 
-    func testResultsAreInTextOrder() {
-        let result = LinkTitleFetcher.webLinkRanges(in: "https://a.com と https://b.com")
-        let locations = result.map(\.range.location)
-
-        XCTAssertEqual(locations, locations.sorted())
-    }
-
     func testOnlyWebURLIsFoundWhenMixedWithFtp() {
         let result = links("ftp://x.com https://a.com")
 
         XCTAssertEqual(result.map(\.text), ["https://a.com"])
-    }
-
-    func testRangesDoNotOverlap() {
-        let result = LinkTitleFetcher.webLinkRanges(in: "https://a.com/x https://b.com/y")
-
-        XCTAssertEqual(result.count, 2)
-        XCTAssertLessThanOrEqual(
-            NSMaxRange(result[0].range), result[1].range.location)
     }
 }

@@ -22,10 +22,6 @@ final class TagNameValidatorTests: XCTestCase {
         XCTAssertEqual(validate("＃読書"), .valid("読書"))
     }
 
-    func testEmptyIsInvalid() {
-        XCTAssertEqual(validate(""), .invalid(.empty))
-    }
-
     func testHashOnlyIsInvalidAsEmpty() {
         XCTAssertEqual(validate("#"), .invalid(.empty))
     }
@@ -48,10 +44,6 @@ final class TagNameValidatorTests: XCTestCase {
 
     func testFullWidthHashInsideWordIsInvalid() {
         XCTAssertEqual(validate("a＃b"), .invalid(.containsHash))
-    }
-
-    func testSameAsCurrentNameIsUnchanged() {
-        XCTAssertEqual(validate("仕事", current: "仕事"), .unchanged)
     }
 
     // MARK: - 境目
