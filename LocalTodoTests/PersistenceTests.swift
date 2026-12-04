@@ -23,8 +23,7 @@ final class PersistenceTests: XCTestCase {
             Todo(
                 title: "企画書を送る",
                 titleURL: URL(string: "https://example.com/plan"),
-                links: [TodoLink(url: try XCTUnwrap(URL(string: "https://example.com/a")), displayName: "資料 A")],
-                descriptionText: "1行目\n2行目",
+                memoText: "1行目\n2行目",
                 dueDate: CalendarDay(try date(2026, 11, 25, calendar: tokyo), calendar: tokyo),
                 tags: ["仕事", "急ぎ"],
                 createdAt: Date(timeIntervalSince1970: 1_764_000_000.123),
@@ -171,6 +170,34 @@ final class PersistenceTests: XCTestCase {
         XCTAssertEqual(try corruptFiles().count, 1)
     }
 
+    // MARK: - 追加リンクを持っていたころのファイル
+
+    func testFileWithOldLinksIsReadAndMemoIsKept() throws {
+        let json = """
+            {
+              "version": 1,
+              "todos": [
+                {
+                  "id": "6F9619FF-8B86-D011-B42D-00C04FC964FF",
+                  "title": "企画書を送る",
+                  "links": [
+                    {"id": "0A9619FF-8B86-D011-B42D-00C04FC964FF", "url": "https://example.com/a", "displayName": "資料 A"}
+                  ],
+                  "descriptionText": "1行目",
+                  "tags": [],
+                  "createdAt": "2026-11-25T02:00:00.000Z"
+                }
+              ]
+            }
+            """
+        try Data(json.utf8).write(to: fileURL)
+
+        let result = makePersistence().load()
+
+        XCTAssertEqual(result.source, .file)
+        XCTAssertEqual(result.todos.first?.memoText, "1行目")
+    }
+
     // MARK: - 期限日の読み込みの境目
 
     func testImpossibleDateIsReadWithoutValidation() throws {
@@ -249,7 +276,6 @@ final class PersistenceTests: XCTestCase {
                 {
                   "id": "6F9619FF-8B86-D011-B42D-00C04FC964FF",
                   "title": "企画書を送る",
-                  "links": [],
                   "descriptionText": "",
                   "tags": [],
                   "createdAt": "2026-11-25T02:00:00.000Z",
@@ -280,8 +306,7 @@ final class PersistenceTests: XCTestCase {
         XCTAssertEqual(loaded.id, original.id, file: file, line: line)
         XCTAssertEqual(loaded.title, original.title, file: file, line: line)
         XCTAssertEqual(loaded.titleURL, original.titleURL, file: file, line: line)
-        XCTAssertEqual(loaded.links, original.links, file: file, line: line)
-        XCTAssertEqual(loaded.descriptionText, original.descriptionText, file: file, line: line)
+        XCTAssertEqual(loaded.memoText, original.memoText, file: file, line: line)
         XCTAssertEqual(loaded.tags, original.tags, file: file, line: line)
         assertSameDate(loaded.createdAt, original.createdAt, file: file, line: line)
         assertSameDate(loaded.completedAt, original.completedAt, file: file, line: line)

@@ -36,14 +36,6 @@ enum LinkTitleFetcher {
         return host.hasPrefix("www.") && host.count > 4 ? String(host.dropFirst(4)) : host
     }
 
-    /// 追加リンクの表示名の初期値（ページのタイトルが取れるまで、取れなければそのまま使う）。
-    /// 「ドメイン名/最後のパス要素」。クエリ・フラグメント・末尾のスラッシュは除き、パスがなければドメイン名だけ。
-    static func initialDisplayName(of url: URL) -> String {
-        let domain = domainName(of: url)
-        guard let last = url.pathComponents.last(where: { $0 != "/" }) else { return domain }
-        return "\(domain)/\(last)"
-    }
-
     /// タイトルから抜き出した URL と、そのあとのタイトル。
     struct ExtractedLink: Equatable {
         /// 抜き出した URL。URL がなければ nil。
@@ -58,7 +50,7 @@ enum LinkTitleFetcher {
     /// - タイトル全体が URL のときは、`title` も URL のまま（#23 でページのタイトルに置き換える）。
     /// - 一部が URL のときは、その URL と直後の空白（連続する分すべて。改行も含む）を取り除き、
     ///   前後の空白を取ったものを `title` にする。2つ目以降の URL は文字として残す
-    ///   （タイトルのリンクは1件に1つまで。残しておけば、あとから追加リンクに写せる）。
+    ///   （タイトルのリンクは1件に1つまで。残しておけば、メモに写せる）。
     static func extract(from text: String) -> ExtractedLink {
         let source = text as NSString
         guard let match = webLinkRanges(in: text).first else { return ExtractedLink(url: nil, title: text) }
@@ -97,7 +89,7 @@ enum LinkTitleFetcher {
     /// `NSDataDetector` は `example.com` のようなドメインだけの文字、メール、`ftp`・`file`・`tel` も
     /// 検出するが、`main.rs` のようなファイル名らしい文字列をリンクにしたり、`file:` を開いたりしないため、
     /// スキームを書いたものに限る。範囲（`NSRange`）は、渡した文字列全体での UTF-16 のオフセット。
-    /// タイトルの抜き出し・リンク欄の判定・ディスクリプションの装飾が、同じ規則を使う。
+    /// タイトルの抜き出し・リンク欄の判定・メモの装飾が、同じ規則を使う。
     static func webLinkRanges(in text: String) -> [(range: NSRange, url: URL)] {
         guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else {
             return []

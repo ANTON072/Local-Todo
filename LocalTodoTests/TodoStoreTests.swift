@@ -256,12 +256,10 @@ final class TodoStoreTests: XCTestCase {
     func testUpdateReplacesTodoWithSameID() throws {
         let store = makeStore()
         var todo = try XCTUnwrap(store.add(title: "企画書を送る"))
-        let link = TodoLink(url: try XCTUnwrap(URL(string: "https://example.com/a")), displayName: "資料 A")
 
         todo.title = "企画書を直して送る"
         todo.titleURL = URL(string: "https://example.com/plan")
-        todo.links = [link]
-        todo.descriptionText = "1行目\n2行目"
+        todo.memoText = "1行目\n2行目"
         todo.dueDate = CalendarDay(try date(2026, 11, 26, 9, 0, 0), calendar: Calendar(identifier: .gregorian))
         todo.tags = ["仕事"]
         store.update(todo)

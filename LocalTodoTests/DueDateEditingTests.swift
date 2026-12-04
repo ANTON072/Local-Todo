@@ -47,14 +47,14 @@ final class DueDateEditingTests: XCTestCase {
     // MARK: - 日を選ぶ（境目）
 
     func testSelectingDayDoesNotChangeOtherFields() throws {
-        let a = Todo(title: "A", descriptionText: "説明", tags: ["仕事"], createdAt: try date(2026, 11, 25, 9, 0))
+        let a = Todo(title: "A", memoText: "説明", tags: ["仕事"], createdAt: try date(2026, 11, 25, 9, 0))
         let store = try makeStore([a])
 
         store.setDueDay(id: a.id, day: try day(2026, 11, 30))
 
         let updated = try XCTUnwrap(store.todos.first)
         XCTAssertEqual(updated.title, "A")
-        XCTAssertEqual(updated.descriptionText, "説明")
+        XCTAssertEqual(updated.memoText, "説明")
         XCTAssertEqual(updated.tags, ["仕事"])
         XCTAssertEqual(updated.createdAt, a.createdAt)
     }
@@ -222,13 +222,13 @@ final class DueDateEditingTests: XCTestCase {
         let store = try makeStore([a])
         store.setDueDay(id: a.id, day: try day(2026, 11, 30))
         var typed = try XCTUnwrap(store.todos.first)
-        typed.descriptionText = "あとから打った説明"
+        typed.memoText = "あとから打った説明"
         store.update(typed, registersUndo: false)
 
         store.undo()
 
         XCTAssertEqual(dueDate(store, a.id), try day(2026, 11, 24))
-        XCTAssertEqual(store.todos.first?.descriptionText, "あとから打った説明")
+        XCTAssertEqual(store.todos.first?.memoText, "あとから打った説明")
     }
 
     func testUndoDueDateEditIsSavedToFile() throws {

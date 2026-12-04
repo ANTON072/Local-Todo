@@ -65,7 +65,7 @@ struct TodoRowView: View {
                     }
                 }
                 let dueText = todo.dueDateRowText(now: now, calendar: .current)
-                if dueText != nil || !todo.links.isEmpty || !todo.tags.isEmpty {
+                if dueText != nil || !todo.tags.isEmpty {
                     // 期限日のあとに、タグのチップを続ける。1行に収まらない分は右端で切る
                     // （折り返さないので、行の高さは1行か2行のどちらかになる）。
                     HStack(spacing: 6) {
@@ -80,12 +80,6 @@ struct TodoRowView: View {
                             }
                             .font(.caption)
                             .foregroundStyle(dueStyle)
-                        }
-                        if !todo.links.isEmpty {
-                            Label("\(todo.links.count)", systemImage: "link")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .accessibilityLabel("追加リンク \(todo.links.count) 件")
                         }
                         ForEach(todo.tags, id: \.self) { tag in
                             tagChip(tag)
