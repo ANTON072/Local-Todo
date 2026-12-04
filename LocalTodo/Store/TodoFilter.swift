@@ -47,8 +47,7 @@ struct TodoFilter: Equatable {
         private static func thisWeek(of today: CalendarDay, calendar: Calendar) -> (
             start: CalendarDay, end: CalendarDay
         ) {
-            var gregorian = Calendar(identifier: .gregorian)
-            gregorian.timeZone = calendar.timeZone
+            let gregorian = calendar.gregorianInSameTimeZone
             let todayStart = today.date(calendar: calendar)
             let daysSinceSunday = gregorian.component(.weekday, from: todayStart) - 1
             let sunday = gregorian.date(byAdding: .day, value: -daysSinceSunday, to: todayStart) ?? todayStart

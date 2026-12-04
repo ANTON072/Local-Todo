@@ -21,9 +21,8 @@ struct MonthCalendar: View {
         self.today = today
         self.calendar = calendar
         self.onPick = onPick
-        var gregorian = Calendar(identifier: .gregorian)
-        gregorian.timeZone = calendar.timeZone
-        let first = gregorian.date(from: DateComponents(year: selected.year, month: selected.month, day: 1))
+        let first = calendar.gregorianInSameTimeZone.date(
+            from: DateComponents(year: selected.year, month: selected.month, day: 1))
         _month = State(initialValue: first ?? selected.date(calendar: calendar))
     }
 
@@ -114,9 +113,5 @@ struct MonthCalendar: View {
     }
 
     /// 年月日は CalendarDay と同じく、グレゴリオ暦で渡されたカレンダーのタイムゾーンで数える。
-    private var gregorian: Calendar {
-        var gregorian = Calendar(identifier: .gregorian)
-        gregorian.timeZone = calendar.timeZone
-        return gregorian
-    }
+    private var gregorian: Calendar { calendar.gregorianInSameTimeZone }
 }

@@ -187,11 +187,9 @@ struct CalendarDay: Codable, Hashable, Comparable {
     /// JSON からの読み込みでは検査しない。1件の不正な日付のためにファイル全体を読めなくするより、
     /// 比較が少しずれるだけで読めるほうがよいため。JSON が壊れるのは手で書き換えたときだけである。
     ///
-    /// 年月日は常にグレゴリオ暦で取り出し、渡されたカレンダーからはタイムゾーンだけを使う。
-    /// 和暦のカレンダーのまま取り出すと、元号が変わるところで年が1に戻り、順序が逆になるため。
+    /// 年月日は常にグレゴリオ暦で取り出し、渡されたカレンダーからはタイムゾーンだけを使う（`gregorianInSameTimeZone`）。
     init(_ date: Date, calendar: Calendar) {
-        var gregorian = Calendar(identifier: .gregorian)
-        gregorian.timeZone = calendar.timeZone
+        let gregorian = calendar.gregorianInSameTimeZone
         year = gregorian.component(.year, from: date)
         month = gregorian.component(.month, from: date)
         day = gregorian.component(.day, from: date)
@@ -209,10 +207,8 @@ struct CalendarDay: Codable, Hashable, Comparable {
 
     /// この日の、`calendar` のタイムゾーンでの 0:00。
     func date(calendar: Calendar) -> Date {
-        var gregorian = Calendar(identifier: .gregorian)
-        gregorian.timeZone = calendar.timeZone
         let components = DateComponents(year: year, month: month, day: day)
-        return gregorian.date(from: components) ?? .distantPast
+        return calendar.gregorianInSameTimeZone.date(from: components) ?? .distantPast
     }
 
     /// `2026/1/5` の形。ゼロ埋めしない。詳細ペインの日付ボタンに使う。
@@ -278,5 +274,15 @@ enum DueHeading: String, CaseIterable {
         case .afterToday: "明日以降"
         case .noDueDate: "期限なし"
         }
+    }
+}
+
+extension Calendar {
+    /// 同じタイムゾーンの、グレゴリオ暦。年月日を数えるときは、渡されたカレンダーそのものではなく、これを使う。
+    /// 和暦のカレンダーのまま数えると、元号が変わるところで年が1に戻り、順序が逆になるため。
+    var gregorianInSameTimeZone: Calendar {
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = timeZone
+        return gregorian
     }
 }
