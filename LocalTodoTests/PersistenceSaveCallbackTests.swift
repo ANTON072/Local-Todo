@@ -19,8 +19,12 @@ final class PersistenceSaveCallbackTests: XCTestCase {
 
     func testSaveSuccessCallbackIsCalledOnMainThread() {
         let succeeded = expectation(description: "成功が知らされる")
+        let notCalled = expectation(description: "失敗は知らされない")
+        notCalled.isInverted = true
         var calledOnMain = false
-        let persistence = Persistence(directory: directory, saveDelay: 0)
+        let persistence = Persistence(directory: directory, saveDelay: 0) { _ in
+            notCalled.fulfill()
+        }
         persistence.onSaveSuccess = {
             calledOnMain = Thread.isMainThread
             succeeded.fulfill()
@@ -28,7 +32,7 @@ final class PersistenceSaveCallbackTests: XCTestCase {
 
         persistence.saveNow([Todo(title: "保存する")])
 
-        wait(for: [succeeded], timeout: 1)
+        wait(for: [succeeded, notCalled], timeout: 1)
         XCTAssertTrue(calledOnMain)
     }
 
@@ -56,19 +60,5 @@ final class PersistenceSaveCallbackTests: XCTestCase {
         persistence.saveNow([Todo(title: "保存できない")])
 
         wait(for: [failed, notCalled], timeout: 0.5)
-    }
-
-    func testSaveErrorCallbackIsNotCalledOnSuccess() {
-        let notCalled = expectation(description: "失敗は知らされない")
-        notCalled.isInverted = true
-        let succeeded = expectation(description: "成功が知らされる")
-        let persistence = Persistence(directory: directory, saveDelay: 0) { _ in
-            notCalled.fulfill()
-        }
-        persistence.onSaveSuccess = { succeeded.fulfill() }
-
-        persistence.saveNow([Todo(title: "保存する")])
-
-        wait(for: [succeeded, notCalled], timeout: 0.5)
     }
 }
