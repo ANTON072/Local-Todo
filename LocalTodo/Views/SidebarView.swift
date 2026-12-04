@@ -42,7 +42,7 @@ struct SidebarView: View {
                 }
             }
         }
-        .navigationSplitViewColumnWidth(min: 160, ideal: 180)
+        .navigationSplitViewColumnWidth(min: 160, ideal: 180, max: 320)
     }
 
     private func isSelected(_ tag: TagCount) -> Bool {
