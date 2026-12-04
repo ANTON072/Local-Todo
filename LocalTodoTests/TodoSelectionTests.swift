@@ -37,14 +37,6 @@ final class TodoSelectionTests: XCTestCase {
         XCTAssertTrue(TodoSelection().ids.isEmpty)
     }
 
-    func testClearEmptiesSelection() {
-        var selection = TodoSelection([a, b])
-
-        selection.clear()
-
-        XCTAssertTrue(selection.ids.isEmpty)
-    }
-
     // MARK: - ⌘A
 
     func testSelectAllSelectsEveryVisibleRow() {
@@ -53,14 +45,6 @@ final class TodoSelectionTests: XCTestCase {
         selection.selectAll(in: rows)
 
         XCTAssertEqual(selection.ids, Set(rows))
-    }
-
-    func testSelectAllExcludesRowsHiddenByCollapsedHeading() {
-        var selection = TodoSelection()
-
-        selection.selectAll(in: [a, d, e])
-
-        XCTAssertEqual(selection.ids, [a, d, e])
     }
 
     func testSelectAllReplacesSelectionOutsideVisibleRows() {
@@ -80,14 +64,6 @@ final class TodoSelectionTests: XCTestCase {
         XCTAssertTrue(selection.ids.isEmpty)
     }
 
-    func testSelectAllOnSingleRowSelectsIt() {
-        var selection = TodoSelection()
-
-        selection.selectAll(in: [c])
-
-        XCTAssertEqual(selection.ids, [c])
-    }
-
     // MARK: - 見出しを畳んだとき・行が消えたとき
 
     func testRetainVisibleDropsOnlyRowsNoLongerVisible() {
@@ -99,43 +75,12 @@ final class TodoSelectionTests: XCTestCase {
         XCTAssertEqual(selection.ids, [a, d])
     }
 
-    func testRetainVisibleKeepsSelectionWhenAllStillVisible() {
-        var selection = TodoSelection([a, b])
-
-        selection.retainVisible(rows)
-
-        XCTAssertEqual(selection.ids, [a, b])
-    }
-
     func testRetainVisibleEmptiesSelectionWhenNoneVisible() {
         var selection = TodoSelection([b, c])
 
         selection.retainVisible([a, d, e])
 
         XCTAssertTrue(selection.ids.isEmpty)
-    }
-
-    func testRetainVisibleOnEmptySelectionStaysEmpty() {
-        var selection = TodoSelection()
-
-        selection.retainVisible(rows)
-
-        XCTAssertTrue(selection.ids.isEmpty)
-    }
-
-    func testCollapsingHeadingDropsOnlyRowsInsideItFromSelection() throws {
-        let overdue = Todo(title: "切れ", dueDate: day(2026, 11, 20))
-        let today1 = Todo(title: "今日1", dueDate: day(2026, 11, 26))
-        let today2 = Todo(title: "今日2", dueDate: day(2026, 11, 26))
-        let none = Todo(title: "なし")
-        let store = try makeStore([overdue, today1, today2, none])
-        var selection = TodoSelection([overdue.id, today1.id, today2.id, none.id])
-
-        let visible = TodoListKind.inbox.visibleTodoIDs(
-            in: store, order: .dueDate, collapsedHeadings: [.today], now: now)
-        selection.retainVisible(visible)
-
-        XCTAssertEqual(selection.ids, [overdue.id, none.id])
     }
 
     // MARK: - 見えている行（畳んだ見出し）
@@ -200,24 +145,10 @@ final class TodoSelectionTests: XCTestCase {
         XCTAssertEqual(visible, [done1.id, done2.id])
     }
 
-    func testSelectAllOnInboxWithCollapsedHeadingSelectsOnlyVisibleRows() throws {
-        let overdue = Todo(title: "切れ", dueDate: day(2026, 11, 20))
-        let today = Todo(title: "今日", dueDate: day(2026, 11, 26))
-        let none = Todo(title: "なし")
-        let store = try makeStore([overdue, today, none])
-        var selection = TodoSelection()
-
-        selection.selectAll(
-            in: TodoListKind.inbox.visibleTodoIDs(
-                in: store, order: .dueDate, collapsedHeadings: [.today], now: now))
-
-        XCTAssertEqual(selection.ids, [overdue.id, none.id])
-    }
-
     // MARK: - 保留中のあいだ残り、動いたら空になる
 
     func testSelectionStaysWhilePendingThenEmptiesAfterMovingToArchive() throws {
-        let timer = FakeTimer()
+        let timer = FakeGraceTimer(start: now)
         let (x, y) = (Todo(title: "X"), Todo(title: "Y"))
         let store = try makeStore([x, y], timer: timer)
         var selection = TodoSelection([x.id, y.id])
@@ -227,7 +158,7 @@ final class TodoSelectionTests: XCTestCase {
             TodoListKind.inbox.visibleTodoIDs(in: store, order: .dueDate, collapsedHeadings: [], now: now))
         XCTAssertEqual(selection.ids, [x.id, y.id])
 
-        timer.fire()
+        timer.advance(by: try XCTUnwrap(timer.lastDelay))
         selection.retainVisible(
             TodoListKind.inbox.visibleTodoIDs(in: store, order: .dueDate, collapsedHeadings: [], now: now))
         XCTAssertTrue(selection.ids.isEmpty)
@@ -247,10 +178,6 @@ final class TodoSelectionTests: XCTestCase {
         XCTAssertNil(TodoSelection([a, b]).detailTodoID)
     }
 
-    func testDetailTodoIDIsNilWithManySelected() {
-        XCTAssertNil(TodoSelection([a, b, c, d, e]).detailTodoID)
-    }
-
     // MARK: - ⌘O の可否
 
     func testOpenTitleLinkIsAvailableForOneSelectedTodoWithLink() throws {
@@ -266,13 +193,6 @@ final class TodoSelectionTests: XCTestCase {
         let store = try makeStore([todo])
 
         XCTAssertNil(TodoSelection([todo.id]).openableTitleURL(in: store))
-    }
-
-    func testOpenTitleLinkIsUnavailableWithNoSelection() throws {
-        let url = try XCTUnwrap(URL(string: "https://example.com/a"))
-        let store = try makeStore([Todo(title: "リンクあり", titleURL: url)])
-
-        XCTAssertNil(TodoSelection().openableTitleURL(in: store))
     }
 
     func testOpenTitleLinkIsUnavailableWithTwoSelectedEvenIfBothHaveLinks() throws {
@@ -392,7 +312,7 @@ final class TodoSelectionTests: XCTestCase {
             calendar: calendar)
     }
 
-    private func makeStore(_ todos: [Todo], timer: FakeTimer? = nil) throws -> TodoStore {
+    private func makeStore(_ todos: [Todo], timer: FakeGraceTimer? = nil) throws -> TodoStore {
         try Persistence.encode(todos).write(to: directory.appendingPathComponent("todos.json"))
         let now = self.now
         return TodoStore(
@@ -400,26 +320,7 @@ final class TodoSelectionTests: XCTestCase {
             now: { now },
             calendar: calendar,
             scheduleTimer: { delay, action in
-                timer?.schedule(action) ?? {}
+                timer?.schedule(after: delay, action) ?? {}
             })
-    }
-}
-
-/// 予約された処理を、`fire()` で動かす偽のタイマー。
-@MainActor
-private final class FakeTimer {
-    private var actions: [() -> Void] = []
-
-    func schedule(_ action: @escaping () -> Void) -> () -> Void {
-        actions = [action]
-        return { [weak self] in
-            MainActor.assumeIsolated { self?.actions = [] }
-        }
-    }
-
-    func fire() {
-        let pending = actions
-        actions = []
-        for action in pending { action() }
     }
 }

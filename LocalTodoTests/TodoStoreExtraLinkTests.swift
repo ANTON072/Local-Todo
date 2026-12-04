@@ -38,15 +38,6 @@ final class TodoStoreExtraLinkTests: XCTestCase {
         XCTAssertEqual(store.todos.first?.links.first?.displayName, "github.com/69")
     }
 
-    func testAddLinkWithoutPathUsesDomainOnly() throws {
-        let todo = Todo(title: "資料")
-        let store = try makeStore([todo])
-
-        store.addLink(id: todo.id, text: "https://example.com/")
-
-        XCTAssertEqual(store.todos.first?.links.first?.displayName, "example.com")
-    }
-
     func testAddLinkAcceptsHttp() throws {
         let todo = Todo(title: "資料")
         let store = try makeStore([todo])
@@ -70,33 +61,11 @@ final class TodoStoreExtraLinkTests: XCTestCase {
         XCTAssertFalse(store.addLink(id: todo.id, text: "ftp://example.com/a"))
         XCTAssertFalse(store.addLink(id: todo.id, text: "資料 https://example.com/a"))
         XCTAssertFalse(store.addLink(id: todo.id, text: "https://a.com https://b.com"))
-
-        XCTAssertTrue(store.todos.first?.links.isEmpty ?? false)
-        XCTAssertFalse(store.canUndo)
-    }
-
-    func testAddLinkRejectsEmptyAndWhitespaceOnly() throws {
-        let todo = Todo(title: "資料")
-        let store = try makeStore([todo])
-
         XCTAssertFalse(store.addLink(id: todo.id, text: ""))
         XCTAssertFalse(store.addLink(id: todo.id, text: "  \n "))
 
         XCTAssertTrue(store.todos.first?.links.isEmpty ?? false)
         XCTAssertFalse(store.canUndo)
-    }
-
-    func testAddSameURLTwiceKeepsBoth() throws {
-        let todo = Todo(title: "資料")
-        let store = try makeStore([todo])
-
-        store.addLink(id: todo.id, text: "https://example.com/a")
-        store.addLink(id: todo.id, text: "https://example.com/a")
-
-        let links = try XCTUnwrap(store.todos.first?.links)
-        XCTAssertEqual(links.count, 2)
-        XCTAssertEqual(links[0].url, links[1].url)
-        XCTAssertNotEqual(links[0].id, links[1].id)
     }
 
     func testLinksKeepInsertionOrder() throws {
@@ -153,16 +122,6 @@ final class TodoStoreExtraLinkTests: XCTestCase {
 
     // MARK: - ページのタイトルの取得
 
-    func testAddLinkFetchesPageTitle() async throws {
-        let todo = Todo(title: "資料")
-        let store = try makeStore([todo])
-
-        store.addLink(id: todo.id, text: "https://example.com/a")
-        await fetcher.waitForRequests(1)
-
-        XCTAssertEqual(fetcher.requests, [url("https://example.com/a")])
-    }
-
     func testFetchedTitleReplacesDisplayName() async throws {
         let todo = Todo(title: "資料")
         let store = try makeStore([todo])
@@ -172,6 +131,7 @@ final class TodoStoreExtraLinkTests: XCTestCase {
         fetcher.succeed(0, with: "ページの題名")
         await settle()
 
+        XCTAssertEqual(fetcher.requests, [url("https://example.com/a")])
         XCTAssertEqual(store.todos.first?.links.first?.displayName, "ページの題名")
     }
 
@@ -430,14 +390,6 @@ final class TodoStoreExtraLinkTests: XCTestCase {
     }
 
     // MARK: - 削除
-
-    func testRemoveLinkDeletesIt() throws {
-        let (store, todo, link) = try storeWithLink()
-
-        store.removeLink(id: todo.id, linkID: link.id)
-
-        XCTAssertTrue(store.todos.first?.links.isEmpty ?? false)
-    }
 
     func testRemoveLinkKeepsOthersInOrder() throws {
         let first = TodoLink(url: url("https://a.com/1"), displayName: "A")

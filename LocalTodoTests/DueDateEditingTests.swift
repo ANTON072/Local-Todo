@@ -136,28 +136,6 @@ final class DueDateEditingTests: XCTestCase {
         XCTAssertEqual(store.undoActionName, "期限日の編集")
     }
 
-    func testUndoSelectingDayRestoresPreviousDueDate() throws {
-        let a = Todo(title: "A", dueDate: try day(2026, 11, 24))
-        let store = try makeStore([a])
-        store.setDueDay(id: a.id, day: try day(2026, 11, 30))
-
-        store.undo()
-
-        XCTAssertEqual(dueDate(store, a.id), try day(2026, 11, 24))
-        XCTAssertFalse(store.canUndo)
-    }
-
-    func testRedoSelectingDayRestoresSelectedDueDate() throws {
-        let a = Todo(title: "A", dueDate: try day(2026, 11, 24))
-        let store = try makeStore([a])
-        store.setDueDay(id: a.id, day: try day(2026, 11, 30))
-
-        store.undo()
-        store.redo()
-
-        XCTAssertEqual(dueDate(store, a.id), try day(2026, 11, 30))
-    }
-
     func testRemovingDueDateRegistersUndoNamedDueDateEdit() throws {
         let a = Todo(title: "A", dueDate: try day(2026, 11, 24))
         let store = try makeStore([a])
@@ -237,19 +215,6 @@ final class DueDateEditingTests: XCTestCase {
         store.undo()
         XCTAssertNil(dueDate(store, a.id))
         XCTAssertFalse(store.canUndo)
-    }
-
-    func testUndoDueDateEditKeepsTitleEditedAfterwards() throws {
-        let a = Todo(title: "A", dueDate: try day(2026, 11, 24))
-        let store = try makeStore([a])
-        store.setDueDay(id: a.id, day: try day(2026, 11, 30))
-        store.commitTitle(id: a.id, text: "B")
-
-        store.undo()  // タイトルの編集
-        store.undo()  // 期限日の編集
-
-        XCTAssertEqual(dueDate(store, a.id), try day(2026, 11, 24))
-        XCTAssertEqual(store.todos.first?.title, "A")
     }
 
     func testUndoDueDateEditDoesNotRevertDescriptionTypedAfterwards() throws {

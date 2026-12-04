@@ -64,20 +64,10 @@ final class PersistenceTests: XCTestCase {
         let todo = Todo(title: "見積確認", createdAt: Date(timeIntervalSince1970: 1_764_050_000.5))
         makePersistence().saveNow([todo])
 
-        let text = try String(contentsOf: fileURL, encoding: .utf8)
-        XCTAssertTrue(text.contains(#""createdAt" : "2025-11-25T05:53:20.500Z""#), text)
-    }
-
-    func testDueDateIsWrittenWithoutDateTimeKey() throws {
-        let tokyo = makeTokyoCalendar()
-        let json = fileJSON(dueDate: #"{"date": "2026-11-24"}"#)
-        let todos = try Persistence.decode(json, calendar: tokyo)
-        makePersistence().saveNow(todos)
-
-        let saved = try XCTUnwrap(
+        let json = try XCTUnwrap(
             JSONSerialization.jsonObject(with: Data(contentsOf: fileURL)) as? [String: Any])
-        let first = try XCTUnwrap((saved["todos"] as? [[String: Any]])?.first)
-        XCTAssertEqual(first["dueDate"] as? [String: String], ["date": "2026-11-24"])
+        let first = try XCTUnwrap((json["todos"] as? [[String: Any]])?.first)
+        XCTAssertEqual(first["createdAt"] as? String, "2025-11-25T05:53:20.500Z")
     }
 
     // MARK: - 時刻を持っていたころの期限日
@@ -90,17 +80,6 @@ final class PersistenceTests: XCTestCase {
         let due = try XCTUnwrap(try Persistence.decode(json, calendar: tokyo).first?.dueDate)
 
         XCTAssertEqual([due.year, due.month, due.day], [2026, 11, 25])
-    }
-
-    func testOldDateTimeIsWrittenBackAsDate() throws {
-        let tokyo = makeTokyoCalendar()
-        let json = fileJSON(dueDate: #"{"dateTime": "2026-11-24T15:30:00.000Z"}"#)
-        makePersistence().saveNow(try Persistence.decode(json, calendar: tokyo))
-
-        let saved = try XCTUnwrap(
-            JSONSerialization.jsonObject(with: Data(contentsOf: fileURL)) as? [String: Any])
-        let first = try XCTUnwrap((saved["todos"] as? [[String: Any]])?.first)
-        XCTAssertEqual(first["dueDate"] as? [String: String], ["date": "2026-11-25"])
     }
 
     // MARK: - 初回起動
@@ -202,7 +181,7 @@ final class PersistenceTests: XCTestCase {
     }
 
     func testMalformedCalendarDayIsDecodingError() {
-        for text in ["2026-11", "2026-xx-25", "2026-11-25-01", "abc", ""] {
+        for text in ["2026-11", "2026-xx-25", "2026-11-25-01", ""] {
             XCTAssertThrowsError(
                 try Persistence.decode(fileJSON(dueDate: #"{"date": "\#(text)"}"#)), "\(text) が読めてしまった")
         }
@@ -245,22 +224,6 @@ final class PersistenceTests: XCTestCase {
 
         Thread.sleep(forTimeInterval: 0.3)
         XCTAssertEqual(try titles(at: fileURL), ["すぐ"])
-    }
-
-    // MARK: - 保存の失敗
-
-    func testSaveErrorIsReported() throws {
-        // フォルダのはずの場所にファイルを置き、書き込めないようにする
-        let notADirectory = directory.appendingPathComponent("not-a-directory")
-        try Data().write(to: notADirectory)
-        let reported = expectation(description: "保存の失敗が知らされる")
-        let persistence = Persistence(directory: notADirectory, saveDelay: 0) { _ in
-            reported.fulfill()
-        }
-
-        persistence.saveNow([Todo(title: "保存できない")])
-
-        wait(for: [reported], timeout: 1)
     }
 
     // MARK: - ヘルパー

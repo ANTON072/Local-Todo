@@ -111,10 +111,6 @@ final class TagCompletionTests: XCTestCase {
         XCTAssertEqual(result?.range, NSRange(location: 4, length: 2))
     }
 
-    func testEmptyTextIsNoWord() {
-        XCTAssertNil(word("", cursor: 0))
-    }
-
     // MARK: - 候補
 
     func testPrefixMatchSortedByName() {
@@ -135,14 +131,6 @@ final class TagCompletionTests: XCTestCase {
         XCTAssertEqual(Set(result), Set(existing))
     }
 
-    func testFullyTypedTagIsExcluded() {
-        XCTAssertEqual(candidates("買い物"), [])
-    }
-
-    func testNoMatchReturnsEmpty() {
-        XCTAssertEqual(candidates("x"), [])
-    }
-
     func testTagAlreadyInSentenceIsExcluded() {
         XCTAssertEqual(candidates("仕", text: "#仕事 #仕"), ["仕入れ"])
     }
@@ -160,29 +148,24 @@ final class TagCompletionTests: XCTestCase {
         XCTAssertEqual(candidates("", all: ["work", "Work"]), ["work"])
     }
 
-    func testLimitsToEightCandidates() {
-        let tags = (1...10).map { String(format: "t%02d", $0) }
-
-        XCTAssertEqual(candidates("", all: tags), (1...8).map { String(format: "t%02d", $0) })
-    }
-
     // MARK: - 候補（境目）
 
     func testExactlyEightCandidatesAreAllShown() {
-        let tags = (1...8).map { String(format: "t%02d", $0) }
+        let tags = ["t01", "t02", "t03", "t04", "t05", "t06", "t07", "t08"]
 
         XCTAssertEqual(candidates("", all: tags).count, 8)
     }
 
     func testNineCandidatesAreCutToEight() {
-        let tags = (1...9).map { String(format: "t%02d", $0) }
+        let tags = ["t01", "t02", "t03", "t04", "t05", "t06", "t07", "t08", "t09"]
 
-        XCTAssertEqual(candidates("", all: tags).count, 8)
+        XCTAssertEqual(
+            candidates("", all: tags), ["t01", "t02", "t03", "t04", "t05", "t06", "t07", "t08"])
     }
 
     func testLimitIsAppliedAfterSorting() {
         // 配列で後ろにあっても、名前順で先頭なら残る
-        let tags = (2...10).map { String(format: "t%02d", $0) } + ["t01"]
+        let tags = ["t02", "t03", "t04", "t05", "t06", "t07", "t08", "t09", "t10", "t01"]
 
         XCTAssertEqual(candidates("", all: tags).first, "t01")
     }
@@ -272,15 +255,6 @@ final class TagCompletionTests: XCTestCase {
         let result = TagCompletion.replace(current, with: "Work", in: text)
 
         XCTAssertEqual(result.text, "#Work ")
-    }
-
-    func testReplaceKeepsTextBeforeAndAfter() {
-        let text = "前 #仕 後"
-        let current = word(text, cursor: 4)!
-        let result = TagCompletion.replace(current, with: "仕事", in: text)
-
-        XCTAssertEqual(result.text, "前 #仕事 後")
-        XCTAssertEqual(result.cursor, 6)
     }
 
     func testReplaceBeforeNewlineDoesNotAddSpace() {

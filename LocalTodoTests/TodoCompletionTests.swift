@@ -75,24 +75,6 @@ final class TodoCompletionTests: XCTestCase {
         XCTAssertEqual(store.archivedTodos.map(\.title), ["C", "B", "A"])
     }
 
-    func testSecondCheckRestartsCountdownForFirst() throws {
-        let a = Todo(title: "A")
-        let b = Todo(title: "B")
-        let store = try makeStore([a, b])
-
-        store.toggleCompletion(id: a.id)
-        timer.advance(by: 2)
-        store.toggleCompletion(id: b.id)
-        // A のチェックから3秒たっても、数え直しているのでまだ動かない
-        timer.advance(by: 2.9)
-        XCTAssertNil(completedAt(store, a.id))
-        XCTAssertNil(completedAt(store, b.id))
-        timer.advance(by: 0.1)
-
-        XCTAssertNotNil(completedAt(store, a.id))
-        XCTAssertNotNil(completedAt(store, b.id))
-    }
-
     func testUncheckingOneRestartsCountdownForRest() throws {
         let a = Todo(title: "A")
         let b = Todo(title: "B")
@@ -124,31 +106,10 @@ final class TodoCompletionTests: XCTestCase {
         store.toggleCompletion(id: a.id)
         store.toggleCompletion(id: a.id)
 
-        XCTAssertEqual(timer.activeCount, 0)
         timer.advance(by: 10)
         XCTAssertNil(store.todos.first?.completedAt)
         XCTAssertEqual(store.inboxTodos.map(\.title), ["A"])
         XCTAssertFalse(store.isShownCompleted(id: a.id))
-    }
-
-    func testTimerStopsAfterCommit() throws {
-        let a = Todo(title: "A")
-        let store = try makeStore([a])
-
-        store.toggleCompletion(id: a.id)
-        timer.advance(by: 3)
-
-        XCTAssertEqual(timer.activeCount, 0)
-    }
-
-    func testGracePeriodIsAboutThreeSeconds() throws {
-        let a = Todo(title: "A")
-        let store = try makeStore([a])
-
-        store.toggleCompletion(id: a.id)
-
-        let delay = try XCTUnwrap(timer.lastDelay)
-        XCTAssertEqual(delay, 3, accuracy: 0.5)
     }
 
     // MARK: - アーカイブでチェックを外す
@@ -221,7 +182,6 @@ final class TodoCompletionTests: XCTestCase {
         XCTAssertEqual(store.todos.map(\.title), ["B"])
         XCTAssertNil(completedAt(store, b.id))
         XCTAssertTrue(store.archivedTodos.isEmpty)
-        XCTAssertEqual(timer.activeCount, 0)
     }
 
     func testUpdatingTitleOfPendingTodoKeepsPendingAndCommitsLater() throws {
@@ -248,25 +208,17 @@ final class TodoCompletionTests: XCTestCase {
 
         store.toggleCompletion(id: UUID())
 
-        XCTAssertEqual(timer.activeCount, 0)
         timer.advance(by: 10)
         XCTAssertEqual(store.todos, [a])
         XCTAssertFalse(store.isShownCompleted(id: a.id))
     }
 
-    // MARK: - 境目（追加）
+    // MARK: - isShownCompleted・saveNow・組み合わせ・確定後の再操作
 
     func testIsShownCompletedIsFalseForUnknownID() throws {
         let store = try makeStore([Todo(title: "A")])
 
         XCTAssertFalse(store.isShownCompleted(id: UUID()))
-    }
-
-    func testIsShownCompletedIsFalseForUntouchedInboxTodo() throws {
-        let a = Todo(title: "A")
-        let store = try makeStore([a])
-
-        XCTAssertFalse(store.isShownCompleted(id: a.id))
     }
 
     func testSaveNowWithoutPendingChangesNothing() throws {

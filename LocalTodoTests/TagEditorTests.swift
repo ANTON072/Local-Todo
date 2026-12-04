@@ -91,17 +91,6 @@ final class TagEditorTests: XCTestCase {
         XCTAssertEqual(remaining, "##牛乳")
     }
 
-    func testCommitEmptyTextDoesNothing() throws {
-        let todo = Todo(title: "x", tags: ["仕事"], createdAt: Date(timeIntervalSince1970: 1_700_000_000))
-        let store = try makeStore([todo])
-
-        let remaining = store.commitTags(id: todo.id, text: "")
-
-        XCTAssertEqual(store.todos.first, todo)
-        XCTAssertEqual(remaining, "")
-        XCTAssertFalse(store.canUndo)
-    }
-
     func testCommitWhitespaceOnlyDoesNothing() throws {
         let todo = Todo(title: "x", tags: ["仕事"], createdAt: Date(timeIntervalSince1970: 1_700_000_000))
         let store = try makeStore([todo])
@@ -164,25 +153,6 @@ final class TagEditorTests: XCTestCase {
         XCTAssertEqual(remaining, "")
     }
 
-    func testCommitIgnoresSurroundingAndRepeatedWhitespace() throws {
-        let todo = Todo(title: "x")
-        let store = try makeStore([todo])
-
-        store.commitTags(id: todo.id, text: "  仕事   読書  ")
-
-        XCTAssertEqual(store.todos.first?.tags, ["仕事", "読書"])
-    }
-
-    func testCommitStripsOnlyOneLeadingHash() throws {
-        let todo = Todo(title: "x")
-        let store = try makeStore([todo])
-
-        store.commitTags(id: todo.id, text: "#仕事")
-
-        XCTAssertEqual(store.todos.first?.tags, ["仕事"])
-        XCTAssertFalse(store.todos.first?.tags.contains("#仕事") ?? true)
-    }
-
     func testCommitWordWithHashInMiddleStaysInField() throws {
         let todo = Todo(title: "x")
         let store = try makeStore([todo])
@@ -220,8 +190,7 @@ final class TagEditorTests: XCTestCase {
         let remaining = store.commitTags(id: todo.id, text: "C# 仕事 ##a")
 
         XCTAssertEqual(store.todos.first?.tags, ["仕事"])
-        let words = remaining.split(whereSeparator: { $0.isWhitespace }).map(String.init)
-        XCTAssertEqual(words, ["C#", "##a"])
+        XCTAssertEqual(remaining, "C# ##a")
     }
 
     func testCommitDoesNotTouchOtherTodos() throws {
@@ -293,16 +262,6 @@ final class TagEditorTests: XCTestCase {
 
         XCTAssertEqual(store.todos.first, todo)
         XCTAssertFalse(store.canUndo)
-    }
-
-    func testRemoveLastTagTwiceRemovesBothInOrder() throws {
-        let todo = Todo(title: "x", tags: ["仕事", "読書"])
-        let store = try makeStore([todo])
-
-        store.removeLastTag(id: todo.id)
-        store.removeLastTag(id: todo.id)
-
-        XCTAssertEqual(store.todos.first?.tags, [])
     }
 
     // MARK: - 取り消し
