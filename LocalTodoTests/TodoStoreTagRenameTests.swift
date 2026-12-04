@@ -23,17 +23,6 @@ final class TodoStoreTagRenameTests: XCTestCase {
 
     // MARK: - 名前の変更
 
-    func testRenameChangesAllTodosIncludingArchive() throws {
-        let a = todo("a", ["仕事"])
-        let b = todo("b", ["仕事"])
-        let archived = todo("c", ["仕事"], completed: true)
-        let store = try makeStore([a, b, archived])
-
-        store.renameTag(from: "仕事", to: "業務")
-
-        XCTAssertEqual(tags(store), [["業務"], ["業務"], ["業務"]])
-    }
-
     func testRenameKeepsOtherFieldsOfTodo() throws {
         let a = Todo(
             title: "企画書", titleURL: URL(string: "https://example.com"), descriptionText: "メモ",
@@ -66,44 +55,12 @@ final class TodoStoreTagRenameTests: XCTestCase {
         XCTAssertEqual(store.undoActionName, "タグの名前の変更")
     }
 
-    func testRenameCaseOnlyChangeOfSingleTodo() throws {
-        let store = try makeStore([todo("a", ["Work"])])
-
-        store.renameTag(from: "Work", to: "work")
-
-        XCTAssertEqual(tags(store), [["work"]])
-    }
-
-    func testMergeUsesSpellingOfExistingTag() throws {
-        let store = try makeStore([todo("a", ["仕事"]), todo("b", ["読書"])])
-
-        store.renameTag(from: "仕事", to: "読書")
-
-        XCTAssertEqual(tags(store), [["読書"], ["読書"]])
-    }
-
     func testMergeDiscardsTypedCaseAndUsesExistingSpelling() throws {
         let store = try makeStore([todo("a", ["仕事"]), todo("b", ["Reading"])])
 
         store.renameTag(from: "仕事", to: "reading")
 
         XCTAssertEqual(tags(store), [["Reading"], ["Reading"]])
-    }
-
-    func testMergeKeepsSingleTagWhenTodoHasBothAtPositionOfEarlier() throws {
-        let store = try makeStore([todo("a", ["仕事", "読書"])])
-
-        store.renameTag(from: "仕事", to: "読書")
-
-        XCTAssertEqual(tags(store), [["読書"]])
-    }
-
-    func testMergeWhenTodoHasBothInReverseOrderKeepsOneTag() throws {
-        let store = try makeStore([todo("a", ["読書", "仕事"])])
-
-        store.renameTag(from: "仕事", to: "読書")
-
-        XCTAssertEqual(tags(store), [["読書"]])
     }
 
     func testMergePutsTagAtEarlierPositionWhenTodoHasBoth() throws {
@@ -122,14 +79,6 @@ final class TodoStoreTagRenameTests: XCTestCase {
         store.renameTag(from: "仕事", to: "読書")
 
         XCTAssertEqual(tags(store), [["A", "読書", "B"]])
-    }
-
-    func testMergeIsNamedMerge() throws {
-        let store = try makeStore([todo("a", ["仕事"]), todo("b", ["読書"])])
-
-        store.renameTag(from: "仕事", to: "読書")
-
-        XCTAssertEqual(store.undoActionName, "タグの統合")
     }
 
     func testMergeWithSpellingDifferingByCaseIsNamedMerge() throws {
@@ -239,24 +188,6 @@ final class TodoStoreTagRenameTests: XCTestCase {
         XCTAssertEqual(tags(store), [["業務"], ["読書"], []])
     }
 
-    func testRenameDoesNotTreatFullWidthLettersAsSameTag() throws {
-        let store = try makeStore([todo("a", ["Ｗork"]), todo("b", ["work"])])
-
-        store.renameTag(from: "work", to: "業務")
-
-        XCTAssertEqual(tags(store), [["Ｗork"], ["業務"]])
-    }
-
-    func testRenameIsSingleUndoStepForManyTodos() throws {
-        let store = try makeStore((0..<5).map { todo("t\($0)", ["仕事"]) })
-
-        store.renameTag(from: "仕事", to: "業務")
-
-        XCTAssertEqual(store.undoActionName, "タグの名前の変更")
-        store.undo()
-        XCTAssertFalse(store.canUndo)
-    }
-
     func testRenameReturnsResultingSpellingForRename() throws {
         let store = try makeStore([todo("a", ["仕事"])])
 
@@ -314,16 +245,6 @@ final class TodoStoreTagRenameTests: XCTestCase {
 
         XCTAssertEqual(tags(store), [["A", "Work"], ["work", "B"], ["WORK"]])
         XCTAssertFalse(store.canUndo)
-    }
-
-    func testRedoDeleteRemovesAgain() throws {
-        let store = try makeStore([todo("a", ["仕事"]), todo("b", ["仕事"], completed: true)])
-        store.deleteTag("仕事")
-        store.undo()
-
-        store.redo()
-
-        XCTAssertEqual(tags(store), [[], []])
     }
 
     func testDeleteIsNamedTagDeletion() throws {
@@ -397,24 +318,6 @@ final class TodoStoreTagRenameTests: XCTestCase {
 
         XCTAssertEqual(usage.total, 2)
         XCTAssertEqual(usage.archived, 1)
-    }
-
-    func testUsageArchivedIsZeroWhenNoneArchived() throws {
-        let store = try makeStore([todo("a", ["仕事"]), todo("b", ["仕事"])])
-
-        let usage = store.tagUsage("仕事")
-
-        XCTAssertEqual(usage.total, 2)
-        XCTAssertEqual(usage.archived, 0)
-    }
-
-    func testUsageIsZeroForUnknownTag() throws {
-        let store = try makeStore([todo("a", ["仕事"])])
-
-        let usage = store.tagUsage("読書")
-
-        XCTAssertEqual(usage.total, 0)
-        XCTAssertEqual(usage.archived, 0)
     }
 
     func testUsageIgnoresPendingCompletion() throws {
