@@ -27,7 +27,7 @@ final class NewTodoInputTests: XCTestCase {
         ])
         let store = makeStore()
 
-        _ = NewTodoInput.submit("買い物", to: store)
+        _ = NewTodoInput.submitAdding("買い物", to: store)
 
         XCTAssertEqual(store.inboxTodos.map(\.title), ["買い物"])
         XCTAssertEqual(store.archivedTodos.map(\.title), ["アーカイブ"])
@@ -36,7 +36,7 @@ final class NewTodoInputTests: XCTestCase {
     func testSubmittingTitleWithSurroundingSpacesClearsField() {
         let store = makeStore()
 
-        let remaining = NewTodoInput.submit("  買い物  ", to: store)
+        let remaining = NewTodoInput.submitAdding("  買い物  ", to: store).text
 
         XCTAssertEqual(remaining, "")
         XCTAssertEqual(store.inboxTodos.map(\.title), ["買い物"])
@@ -45,7 +45,7 @@ final class NewTodoInputTests: XCTestCase {
     func testSubmittingTitleWithInnerNewlineClearsField() {
         let store = makeStore()
 
-        let remaining = NewTodoInput.submit("牛乳\n卵", to: store)
+        let remaining = NewTodoInput.submitAdding("牛乳\n卵", to: store).text
 
         XCTAssertEqual(remaining, "")
         XCTAssertEqual(store.inboxTodos.map(\.title), ["牛乳 卵"])
@@ -54,7 +54,7 @@ final class NewTodoInputTests: XCTestCase {
     func testSubmittingSingleCharacterClearsField() {
         let store = makeStore()
 
-        let remaining = NewTodoInput.submit("a", to: store)
+        let remaining = NewTodoInput.submitAdding("a", to: store).text
 
         XCTAssertEqual(remaining, "")
         XCTAssertEqual(store.inboxTodos.count, 1)
@@ -63,8 +63,8 @@ final class NewTodoInputTests: XCTestCase {
     func testSubmittingTwiceAddsTwoTodos() {
         let store = makeStore()
 
-        _ = NewTodoInput.submit("買い物", to: store)
-        _ = NewTodoInput.submit("買い物", to: store)
+        _ = NewTodoInput.submitAdding("買い物", to: store)
+        _ = NewTodoInput.submitAdding("買い物", to: store)
 
         XCTAssertEqual(store.inboxTodos.count, 2)
     }
@@ -74,7 +74,7 @@ final class NewTodoInputTests: XCTestCase {
     func testSubmittingOnlySpacesKeepsTypedText() {
         let store = makeStore()
 
-        let remaining = NewTodoInput.submit("\u{3000} ", to: store)
+        let remaining = NewTodoInput.submitAdding("\u{3000} ", to: store).text
 
         // 打った文字は、空白も含めてそのまま残す
         XCTAssertEqual(remaining, "\u{3000} ")
@@ -83,7 +83,7 @@ final class NewTodoInputTests: XCTestCase {
     func testSubmittingEmptyTextAddsNothing() {
         let store = makeStore()
 
-        let remaining = NewTodoInput.submit("", to: store)
+        let remaining = NewTodoInput.submitAdding("", to: store).text
 
         XCTAssertEqual(remaining, "")
         XCTAssertTrue(store.inboxTodos.isEmpty)
@@ -92,7 +92,7 @@ final class NewTodoInputTests: XCTestCase {
     func testSubmittingOnlyNewlinesKeepsTypedText() {
         let store = makeStore()
 
-        let remaining = NewTodoInput.submit("\n\r\n", to: store)
+        let remaining = NewTodoInput.submitAdding("\n\r\n", to: store).text
 
         XCTAssertEqual(remaining, "\n\r\n")
         XCTAssertTrue(store.inboxTodos.isEmpty)
@@ -102,7 +102,7 @@ final class NewTodoInputTests: XCTestCase {
         try writeFile([Todo(title: "前回の分", createdAt: try date(2026, 11, 24, 9, 0, 0))])
         let store = makeStore()
 
-        _ = NewTodoInput.submit("\u{3000} ", to: store)
+        _ = NewTodoInput.submitAdding("\u{3000} ", to: store)
 
         XCTAssertEqual(store.inboxTodos.map(\.title), ["前回の分"])
     }

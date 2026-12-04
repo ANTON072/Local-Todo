@@ -70,9 +70,9 @@ enum LinkTitleFetcher {
 
         var end = match.range.location + match.range.length
         while end < source.length, TagParser.isWhitespace(source.character(at: end)) { end += 1 }
-        let rest = NSMutableString(string: text)
-        rest.deleteCharacters(in: NSRange(location: match.range.location, length: end - match.range.location))
-        return ExtractedLink(url: match.url, title: (rest as String).trimmingCharacters(in: .whitespacesAndNewlines))
+        let rest = source.replacingCharacters(
+            in: NSRange(location: match.range.location, length: end - match.range.location), with: "")
+        return ExtractedLink(url: match.url, title: rest.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
     /// 詳細ペインのリンク欄に書かれた文字列を URL にする。
