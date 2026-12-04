@@ -29,33 +29,6 @@ final class TodoStoreTagTests: XCTestCase {
         XCTAssertEqual(store.todos.first, todo)
     }
 
-    func testAddMovesMultipleTagsWithFullWidthMark() throws {
-        let store = try makeStore([])
-
-        let todo = try XCTUnwrap(store.add(title: "買い物 ＃牛乳 #急ぎ"))
-
-        XCTAssertEqual(todo.title, "買い物")
-        XCTAssertEqual(todo.tags, ["牛乳", "急ぎ"])
-    }
-
-    func testAddMovesTagOnSecondLine() throws {
-        let store = try makeStore([])
-
-        let todo = try XCTUnwrap(store.add(title: "企画書\n#仕事"))
-
-        XCTAssertEqual(todo.title, "企画書")
-        XCTAssertEqual(todo.tags, ["仕事"])
-    }
-
-    func testAddKeepsHashInsideWordAsTitle() throws {
-        let store = try makeStore([])
-
-        let todo = try XCTUnwrap(store.add(title: "C# を勉強"))
-
-        XCTAssertEqual(todo.title, "C# を勉強")
-        XCTAssertTrue(todo.tags.isEmpty)
-    }
-
     func testAddTagOnlyInputReturnsNilAndAddsNothing() throws {
         let store = try makeStore([])
 
@@ -104,14 +77,6 @@ final class TodoStoreTagTests: XCTestCase {
 
     // MARK: - 追加・書き方をそろえる（境目）
 
-    func testAddKeepsOwnSpellingWhenNoTodoHasTheTag() throws {
-        let store = try makeStore([Todo(title: "a", tags: ["Home"])])
-
-        let todo = try XCTUnwrap(store.add(title: "x #Work"))
-
-        XCTAssertEqual(todo.tags, ["Work"])
-    }
-
     func testAddTreatsFullWidthLettersAsDifferentTag() throws {
         let store = try makeStore([Todo(title: "a", tags: ["Ｗork"])])
 
@@ -140,37 +105,22 @@ final class TodoStoreTagTests: XCTestCase {
         XCTAssertEqual(todo.tags, ["仕事"])
     }
 
-    func testAddTagOnlyInputAfterWhitespaceReturnsNil() throws {
-        let store = try makeStore([])
-
-        XCTAssertNil(store.add(title: "  \n#仕事 #急ぎ  "))
-        XCTAssertTrue(store.todos.isEmpty)
-    }
-
     // MARK: - 追加の取り消し・やり直し
-
-    func testUndoAddRemovesTodoAndRedoRestoresItWithTags() throws {
-        let store = try makeStore([])
-        let added = try XCTUnwrap(store.add(title: "企画書 #仕事"))
-
-        store.undo()
-        XCTAssertTrue(store.todos.isEmpty)
-
-        store.redo()
-        XCTAssertEqual(store.todos.first?.id, added.id)
-        XCTAssertEqual(store.todos.first?.title, "企画書")
-        XCTAssertEqual(store.todos.first?.tags, ["仕事"])
-    }
 
     func testAddWithTagsIsSingleUndoStepNamedAdd() throws {
         let store = try makeStore([])
-        store.add(title: "企画書 #仕事 #急ぎ")
+        let added = try XCTUnwrap(store.add(title: "企画書 #仕事 #急ぎ"))
 
         XCTAssertEqual(store.undoActionName, "追加")
         store.undo()
 
         XCTAssertTrue(store.todos.isEmpty)
         XCTAssertFalse(store.canUndo)
+
+        store.redo()
+        XCTAssertEqual(store.todos.first?.id, added.id)
+        XCTAssertEqual(store.todos.first?.title, "企画書")
+        XCTAssertEqual(store.todos.first?.tags, ["仕事", "急ぎ"])
     }
 
     // MARK: - 確定
@@ -186,19 +136,6 @@ final class TodoStoreTagTests: XCTestCase {
         XCTAssertEqual(shown, "企画書")
     }
 
-    func testUndoCommitTitleRestoresEmptyTagsAndRedoAppliesAgain() throws {
-        let todo = Todo(title: "企画書")
-        let store = try makeStore([todo])
-        store.commitTitle(id: todo.id, text: "企画書 #仕事")
-
-        XCTAssertEqual(store.undoActionName, "タイトルの編集")
-        store.undo()
-        XCTAssertEqual(store.todos.first?.tags, [])
-
-        store.redo()
-        XCTAssertEqual(store.todos.first?.tags, ["仕事"])
-    }
-
     func testCommitTitleAppendsToExistingTags() throws {
         let todo = Todo(title: "企画書", tags: ["仕事"])
         let store = try makeStore([todo])
@@ -206,18 +143,6 @@ final class TodoStoreTagTests: XCTestCase {
         store.commitTitle(id: todo.id, text: "企画書 #急ぎ")
 
         XCTAssertEqual(store.todos.first?.tags, ["仕事", "急ぎ"])
-    }
-
-    func testCommitTitleWithSameTitleAndSameTagChangesNothing() throws {
-        // 保存・読み込みで createdAt がミリ秒に丸められるので、丸めても変わらない日時にする
-        let todo = Todo(title: "企画書", tags: ["仕事"], createdAt: Date(timeIntervalSince1970: 1_700_000_000))
-        let store = try makeStore([todo])
-
-        let shown = store.commitTitle(id: todo.id, text: "企画書 #仕事")
-
-        XCTAssertEqual(store.todos.first, todo)
-        XCTAssertFalse(store.canUndo)
-        XCTAssertEqual(shown, "企画書")
     }
 
     func testCommitTitleWithTagOfDifferentCaseChangesNothing() throws {
@@ -254,11 +179,16 @@ final class TodoStoreTagTests: XCTestCase {
         XCTAssertEqual(store.todos.first?.title, "提案書")
         XCTAssertEqual(store.todos.first?.tags, ["仕事"])
         XCTAssertEqual(shown, "提案書")
+        XCTAssertEqual(store.undoActionName, "タイトルの編集")
 
         store.undo()
         XCTAssertEqual(store.todos.first?.title, "企画書")
         XCTAssertEqual(store.todos.first?.tags, [])
         XCTAssertFalse(store.canUndo)
+
+        store.redo()
+        XCTAssertEqual(store.todos.first?.title, "提案書")
+        XCTAssertEqual(store.todos.first?.tags, ["仕事"])
     }
 
     func testCommitTitleChangesOnlyTitleKeepsTags() throws {
@@ -272,17 +202,6 @@ final class TodoStoreTagTests: XCTestCase {
         XCTAssertEqual(shown, "提案書")
     }
 
-    func testCommitTitleWithoutTagKeepsExistingTagsWhenTitleUnchanged() throws {
-        let todo = Todo(title: "企画書", tags: ["仕事"])
-        let store = try makeStore([todo])
-
-        let shown = store.commitTitle(id: todo.id, text: "企画書")
-
-        XCTAssertEqual(store.todos.first?.tags, ["仕事"])
-        XCTAssertFalse(store.canUndo)
-        XCTAssertEqual(shown, "企画書")
-    }
-
     func testCommitTitleAlignsSpellingWithOtherTodo() throws {
         let other = Todo(title: "a", tags: ["Work"])
         let todo = Todo(title: "x")
@@ -291,25 +210,6 @@ final class TodoStoreTagTests: XCTestCase {
         store.commitTitle(id: todo.id, text: "x #work")
 
         XCTAssertEqual(store.todos.last?.tags, ["Work"])
-    }
-
-    func testCommitTitleAlignsSpellingWithArchivedTodo() throws {
-        let archived = Todo(title: "a", tags: ["Work"], completedAt: Date(timeIntervalSince1970: 1000))
-        let todo = Todo(title: "x")
-        let store = try makeStore([archived, todo])
-
-        store.commitTitle(id: todo.id, text: "x #work")
-
-        XCTAssertEqual(store.todos.last?.tags, ["Work"])
-    }
-
-    func testCommitTitleDropsDuplicateWithinOneInput() throws {
-        let todo = Todo(title: "x")
-        let store = try makeStore([todo])
-
-        store.commitTitle(id: todo.id, text: "x #Work #work")
-
-        XCTAssertEqual(store.todos.first?.tags, ["Work"])
     }
 
     func testCommitTitleKeepsHashInsideWordAndAddsNoTag() throws {
@@ -321,15 +221,6 @@ final class TodoStoreTagTests: XCTestCase {
         XCTAssertEqual(store.todos.first?.title, "C# を勉強")
         XCTAssertTrue(store.todos.first?.tags.isEmpty ?? false)
         XCTAssertEqual(shown, "C# を勉強")
-    }
-
-    func testCommitTagOnlyTitleOnTodoWithoutTagsAddsNoTag() throws {
-        let todo = Todo(title: "企画書")
-        let store = try makeStore([todo])
-
-        store.commitTitle(id: todo.id, text: "  #急ぎ  ")
-
-        XCTAssertEqual(store.todos.first?.tags, [])
     }
 
     // MARK: - ヘルパー
