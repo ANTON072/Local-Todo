@@ -661,11 +661,7 @@ final class TodoStore {
     /// 最後の操作（外した場合も）から `graceInterval` たつと、保留中のものをまとめて確定する。
     /// 見つからなければ何もしない。
     func toggleCompletion(id: Todo.ID) {
-        guard todos.contains(where: { $0.id == id }) else { return }
-        if pendingToggles.removeValue(forKey: id) == nil {
-            pendingToggles[id] = now()
-        }
-        restartGraceTimer()
+        toggleCompletion(ids: [id])
     }
 
     /// 複数件の完了のチェックを、まとめて入れる（外す）。1件ずつ `toggleCompletion(id:)` を呼ぶのと同じで、
@@ -881,13 +877,13 @@ final class TodoStore {
     var storageDirectory: URL { persistence.directory }
 }
 
-/// サイドバーのタグ一覧の1行。
 /// タグを持つ Todo の件数（`TodoStore.tagUsage`）。
 struct TagUsage: Equatable {
     let total: Int
     let archived: Int
 }
 
+/// サイドバーのタグ一覧の1行。
 struct TagCount: Equatable, Identifiable {
     let name: String
     let count: Int
