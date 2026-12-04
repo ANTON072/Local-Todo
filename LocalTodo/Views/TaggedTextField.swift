@@ -197,7 +197,9 @@ struct TaggedTextField: NSViewRepresentable {
 
         private func showPopup(under location: Int) {
             guard let textView = currentTextView else { return }
-            if popup == nil { popup = CandidatePopup(owner: textView) }
+            if popup == nil {
+                popup = CandidatePopup(owner: textView) { [weak self] index in _ = self?.pick(at: index) }
+            }
             popup?.show(names: candidates, selected: selectedIndex, characterIndex: location)
         }
 
@@ -233,7 +235,13 @@ struct TaggedTextField: NSViewRepresentable {
 
         /// 選んでいる候補を入れる。選んでいなければ false。
         func pickSelected() -> Bool {
-            guard let index = selectedIndex, candidates.indices.contains(index), let word,
+            guard let index = selectedIndex else { return false }
+            return pick(at: index)
+        }
+
+        /// 候補を入れる。クリックで選んだときも、これを使う。
+        func pick(at index: Int) -> Bool {
+            guard candidates.indices.contains(index), let word,
                 let textView = currentTextView
             else { return false }
             let result = TagCompletion.replace(word, with: candidates[index], in: textView.string)
@@ -253,20 +261,32 @@ struct TaggedTextField: NSViewRepresentable {
     }
 }
 
-/// 候補を、カーソルの下に出す小さなパネル。キー入力は取らず（欄のフォーカスを奪わない）、クリックも受けない。
+/// クリックを受けるラベル。パネルは非アクティブのままなので、欄のフォーカスは動かない。
+private final class ClickableLabel: NSTextField {
+    var onClick: (() -> Void)?
+
+    override func mouseDown(with event: NSEvent) {
+        onClick?()
+    }
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+}
+
+/// 候補を、カーソルの下に出す小さなパネル。キー入力は取らず（欄のフォーカスを奪わない）、クリックで候補を選べる。
 private final class CandidatePopup {
     let owner: TaggedNSTextView
     private let panel: NSPanel
     private let stack = NSStackView()
+    private let onPick: (Int) -> Void
 
-    init(owner: TaggedNSTextView) {
+    init(owner: TaggedNSTextView, onPick: @escaping (Int) -> Void) {
         self.owner = owner
+        self.onPick = onPick
         panel = NSPanel(
             contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = true
-        panel.ignoresMouseEvents = true
         panel.level = .popUpMenu
         stack.orientation = .vertical
         stack.alignment = .leading
@@ -286,7 +306,8 @@ private final class CandidatePopup {
             view.removeFromSuperview()
         }
         for (index, name) in names.enumerated() {
-            let label = NSTextField(labelWithString: "#\(name)")
+            let label = ClickableLabel(labelWithString: "#\(name)")
+            label.onClick = { [onPick] in onPick(index) }
             label.font = .systemFont(ofSize: NSFont.systemFontSize)
             label.textColor = index == selected ? .white : .labelColor
             label.wantsLayer = true

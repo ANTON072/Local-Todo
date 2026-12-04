@@ -262,13 +262,13 @@ struct TodoListView: View {
         .padding(.vertical, 8)
         .listRowSeparator(.hidden)
         .listRowBackground(card(isSelected: selection.contains(todo.id), showsPastDueBar: emphasis == .pastDue))
-        .background(SelectionHighlightRemover())
-        // ダブルクリックでリンクを開く。単なるクリック（選択）の邪魔をしないよう、同時に受ける。
+        // ダブルクリックでリンクを開く。SwiftUI のジェスチャー（`simultaneousGesture` など）は、行のクリックを奪って
+        // 選択できなくなる（タグつきの行や、テキストの上）ので、AppKit のイベントで見る。
         // ⌘クリックは複数選択に使うので、リンクを開く操作には使わない
-        .simultaneousGesture(
-            TapGesture(count: 2).onEnded {
+        .background(
+            SelectionHighlightRemover(onDoubleClick: {
                 if let url = todo.openableTitleURL { NSWorkspace.shared.open(url) }
-            }
+            })
         )
         .contextMenu {
             // 選択の中の行なら選択全体、外の行ならその1件だけが対象（選択は変えない）
@@ -447,6 +447,13 @@ struct TodoListView: View {
 /// 選択の背景がカードの外にはみ出し、白いカードの上で選択中の白い文字が見えなくなるため、
 /// 選択はカードの色で表す。選択そのもの（クリック・↑↓）は List のまま使う。
 private struct SelectionHighlightRemover: NSViewRepresentable {
+    /// 行の上でのダブルクリック。クリックそのものは消費しないので、行の選択には影響しない。
+    let onDoubleClick: () -> Void
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onDoubleClick: onDoubleClick)
+    }
+
     func makeNSView(context: Context) -> NSView {
         let view = NSView()
         DispatchQueue.main.async {
@@ -459,8 +466,45 @@ private struct SelectionHighlightRemover: NSViewRepresentable {
                 current = candidate.superview
             }
         }
+        context.coordinator.startMonitoring(view)
         return view
     }
 
-    func updateNSView(_ nsView: NSView, context: Context) {}
+    func updateNSView(_ nsView: NSView, context: Context) {
+        context.coordinator.onDoubleClick = onDoubleClick
+    }
+
+    static func dismantleNSView(_ nsView: NSView, coordinator: Coordinator) {
+        coordinator.stopMonitoring()
+    }
+
+    final class Coordinator {
+        var onDoubleClick: () -> Void
+        private var monitor: Any?
+
+        init(onDoubleClick: @escaping () -> Void) {
+            self.onDoubleClick = onDoubleClick
+        }
+
+        /// 自分の枠の中でのダブルクリックを見張る。イベントはそのまま通す。
+        func startMonitoring(_ view: NSView) {
+            monitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) {
+                [weak self, weak view] event in
+                if let self, let view, event.clickCount == 2, event.window === view.window,
+                    !view.isHiddenOrHasHiddenAncestor
+                {
+                    let point = view.convert(event.locationInWindow, from: nil)
+                    if view.bounds.contains(point) { onDoubleClick() }
+                }
+                return event
+            }
+        }
+
+        func stopMonitoring() {
+            if let monitor { NSEvent.removeMonitor(monitor) }
+            monitor = nil
+        }
+
+        deinit { stopMonitoring() }
+    }
 }

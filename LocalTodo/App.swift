@@ -142,10 +142,17 @@ extension FocusedValues {
 }
 
 /// 一覧への操作（⌘N・⌘1／⌘2）。メニューから、ContentView が持つ画面の状態へ届ける。
-struct ListCommands {
+///
+/// ContentView の body が評価されるたびに作り直すので、Equatable にして「常に同じ」と答える。
+/// クロージャが触るのは `@State` / `@AppStorage` の保存場所で、作り直しても同じものを指す。
+/// Equatable でないと、ウィンドウのレイアウトのたびに「変わった」とみなされ、
+/// アプリ全体のシーンの更新（メニューの組み直し）が走って、拡縮やドラッグが重くなる。
+struct ListCommands: Equatable {
     let newTodo: () -> Void
     let show: (TodoListKind) -> Void
     let focusSearch: () -> Void
+
+    static func == (lhs: ListCommands, rhs: ListCommands) -> Bool { true }
 }
 
 private struct ListCommandsKey: FocusedValueKey {
