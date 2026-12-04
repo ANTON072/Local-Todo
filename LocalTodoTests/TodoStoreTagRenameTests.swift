@@ -247,6 +247,14 @@ final class TodoStoreTagRenameTests: XCTestCase {
         XCTAssertFalse(store.canUndo)
     }
 
+    func testRenameDoesNotTreatFullWidthLettersAsSameTag() throws {
+        let store = try makeStore([todo("a", ["Ｗork"]), todo("b", ["work"])])
+
+        store.renameTag(from: "work", to: "業務")
+
+        XCTAssertEqual(tags(store), [["Ｗork"], ["業務"]])
+    }
+
     func testDeleteIsNamedTagDeletion() throws {
         let store = try makeStore([todo("a", ["仕事"])])
 
